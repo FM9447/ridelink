@@ -1,225 +1,207 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/rl_canvas">
+    android:background="@color/rl_canvas"
+    android:orientation="vertical"
+    android:padding="20dp">
 
+    <!-- Top Header Bar -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
+        android:layout_height="48dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <!-- Header -->
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif-medium"
+            android:text="Companion"
+            android:textColor="@color/rl_text_primary"
+            android:textSize="22sp" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnSwitchRole"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/btn_box_outline"
+            android:fontFamily="sans-serif-medium"
+            android:minWidth="0dp"
+            android:minHeight="38dp"
+            android:paddingHorizontal="12dp"
+            android:text="Role"
+            android:textAllCaps="false"
+            android:textColor="@color/rl_text_secondary"
+            android:textSize="12sp" />
+
+        <ImageButton
+            android:id="@+id/btnOfflineMaps"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/btn_box_outline"
+            android:contentDescription="Offline maps"
+            android:padding="10dp"
+            android:src="@drawable/ic_download" />
+
+        <FrameLayout
+            android:layout_width="40dp"
+            android:layout_height="40dp">
+
+            <ImageButton
+                android:id="@+id/btnSettings"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/btn_box_outline"
+                android:contentDescription="Settings"
+                android:padding="10dp"
+                android:src="@drawable/ic_settings" />
+
+            <View
+                android:id="@+id/viewSetupDot"
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:layout_gravity="top|end"
+                android:layout_margin="6dp"
+                android:background="@drawable/btn_box_accent"
+                android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- Centered Calm Hero Bluetooth Connection Area -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp">
+
+        <ImageView
+            android:id="@+id/imgHeroRing"
+            android:layout_width="108dp"
+            android:layout_height="108dp"
+            android:background="@drawable/bg_hero_offline"
+            android:contentDescription="Bluetooth link status"
+            android:padding="34dp"
+            android:src="@drawable/ic_bluetooth"
+            android:tint="@color/rl_text_secondary" />
+
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:fontFamily="sans-serif-medium"
-                android:text="Companion"
-                android:textColor="@color/rl_text_primary"
-                android:textSize="22sp" />
+            <View
+                android:id="@+id/viewStatusDot"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:background="@drawable/bg_dot_offline" />
 
             <TextView
                 android:id="@+id/txtStatusPill"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/btn_box_outline"
-                android:maxLines="1"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="6dp"
-                android:text="Offline"
-                android:textColor="@color/rl_text_secondary"
-                android:textSize="12sp" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnSwitchRole"
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:background="@drawable/btn_box_outline"
-                android:minWidth="0dp"
-                android:minHeight="34dp"
-                android:paddingHorizontal="12dp"
-                android:text="Role"
-                android:textAllCaps="false"
-                android:textColor="@color/rl_text_primary"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <!-- Auto-hiding Setup Card -->
-        <LinearLayout
-            android:id="@+id/cardPermissions"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_box"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="Permissions needed"
-                android:textColor="@color/rl_text_primary"
-                android:textSize="15sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Grant access once so background GPS, notifications, and calls sync reliably."
-                android:textColor="@color/rl_text_secondary"
-                android:textSize="13sp" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnRuntimePerms"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/btn_box_solid"
-                android:fontFamily="sans-serif-medium"
-                android:text="Allow Bluetooth, calls &amp; location"
-                android:textAllCaps="false"
-                android:textColor="@color/rl_cta_text"
-                android:textSize="13sp" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnNotifAccess"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/btn_box_outline"
-                android:fontFamily="sans-serif-medium"
-                android:text="Enable notification listener"
-                android:textAllCaps="false"
-                android:textColor="@color/rl_text_primary"
-                android:textSize="13sp" />
-        </LinearLayout>
-
-        <!-- Display Unit Bluetooth Card -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_box"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Display device"
-                android:textColor="@color/rl_text_secondary"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/txtBtStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginStart="7dp"
                 android:fontFamily="sans-serif-medium"
                 android:text="Disconnected"
-                android:textColor="@color/rl_text_primary"
-                android:textSize="18sp" />
-
-            <TextView
-                android:id="@+id/txtTargetDevice"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="No device selected"
                 android:textColor="@color/rl_text_secondary"
                 android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/txtLog"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="Share a Google Maps route to start navigation"
-                android:textColor="@color/rl_text_muted"
-                android:textSize="12sp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:orientation="horizontal">
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btnPickDevice"
-                    android:layout_width="0dp"
-                    android:layout_height="46dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/btn_box_outline"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="Change device"
-                    android:textAllCaps="false"
-                    android:textColor="@color/rl_text_primary"
-                    android:textSize="13sp" />
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btnConnect"
-                    android:layout_width="0dp"
-                    android:layout_height="46dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/btn_box_solid"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="Reconnect"
-                    android:textAllCaps="false"
-                    android:textColor="@color/rl_cta_text"
-                    android:textSize="13sp" />
-            </LinearLayout>
         </LinearLayout>
 
-        <!-- Rider Controls & Offline Routing -->
-        <LinearLayout
+        <TextView
+            android:id="@+id/txtTargetDevice"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_box"
-            android:orientation="vertical"
-            android:padding="16dp">
+            android:layout_marginTop="8dp"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:text="No display selected"
+            android:textColor="@color/rl_text_primary"
+            android:textSize="22sp" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:text="Ride &amp; call controls"
-                android:textColor="@color/rl_text_primary"
-                android:textSize="15sp" />
+        <TextView
+            android:id="@+id/txtBtStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:text="Select your handlebar display to pair over Bluetooth"
+            android:textColor="@color/rl_text_secondary"
+            android:textSize="14sp" />
 
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/switchAutoAnswer"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="8dp"
-                android:checked="false"
-                android:text="Auto-answer incoming calls (1.5s)"
-                android:textColor="@color/rl_text_primary"
-                android:textSize="14sp" />
+        <TextView
+            android:id="@+id/txtLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="2"
+            android:text=""
+            android:textColor="@color/rl_text_muted"
+            android:textSize="12sp" />
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnOfflineMaps"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/btn_box_outline"
-                android:fontFamily="sans-serif-medium"
-                android:text="Offline maps &amp; routing"
-                android:textAllCaps="false"
-                android:textColor="@color/rl_text_primary"
-                android:textSize="13sp" />
-        </LinearLayout>
-
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnFixSetup"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/bg_pill_chip"
+            android:fontFamily="sans-serif-medium"
+            android:minHeight="36dp"
+            android:paddingHorizontal="16dp"
+            android:text="Permissions needed · Open Settings"
+            android:textAllCaps="false"
+            android:textColor="@color/rl_accent"
+            android:textSize="12sp"
+            android:visibility="gone" />
     </LinearLayout>
-</ScrollView>
+
+    <!-- Anchored Bottom Actions -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnPickDevice"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="10dp"
+            android:layout_weight="1"
+            android:background="@drawable/btn_box_outline"
+            android:fontFamily="sans-serif-medium"
+            android:text="Select device"
+            android:textAllCaps="false"
+            android:textColor="@color/rl_text_primary"
+            android:textSize="14sp" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnConnect"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/btn_box_solid"
+            android:fontFamily="sans-serif-medium"
+            android:text="Reconnect"
+            android:textAllCaps="false"
+            android:textColor="@color/rl_cta_text"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:text="Share a Google Maps route to start navigation"
+        android:textColor="@color/rl_text_muted"
+        android:textSize="12sp" />
+
+</LinearLayout>
