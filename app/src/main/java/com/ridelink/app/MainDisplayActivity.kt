@@ -3,6 +3,7 @@ package com.ridelink.app
 import android.Manifest
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.app.Dialog
 import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import android.content.Intent
@@ -14,6 +15,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
+import android.graphics.drawable.ColorDrawable
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -23,8 +25,10 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.Button
@@ -32,7 +36,6 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -776,20 +779,42 @@ class MainDisplayActivity : AppCompatActivity() {
     }
 
     private fun showMoreOptionsMenu() {
-        val nightLabel = if (darkMap) "Night map dim: On" else "Night map dim: Off"
-        val items = arrayOf(nightLabel, "Switch device role")
-        AlertDialog.Builder(this)
-            .setTitle("Display options")
-            .setItems(items) { _, idx ->
-                when (idx) {
-                    0 -> {
-                        darkMap = !darkMap
-                        applyMapColorFilter()
-                    }
-                    1 -> RoleSelectorActivity.openForRoleSwitch(this)
-                }
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setContentView(R.layout.dialog_display_options)
+        dialog.setCanceledOnTouchOutside(true)
+
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setGravity(Gravity.BOTTOM)
+            val horizMargin = resources.getDimensionPixelSize(R.dimen.space_lg) * 2
+            val screenW = resources.displayMetrics.widthPixels
+            setLayout((screenW - horizMargin).coerceAtLeast(280), ViewGroup.LayoutParams.WRAP_CONTENT)
+            attributes = attributes.apply {
+                y = resources.getDimensionPixelSize(R.dimen.dock_height) +
+                    resources.getDimensionPixelSize(R.dimen.space_md)
             }
-            .show()
+        }
+
+        val txtNightState = dialog.findViewById<TextView>(R.id.txtOptNightState)
+        fun refreshNightLabel() {
+            txtNightState.text = if (darkMap) "On" else "Off"
+            txtNightState.setTextColor(
+                Color.parseColor(if (darkMap) "#5C6BF2" else "#8E95A5")
+            )
+        }
+        refreshNightLabel()
+
+        dialog.findViewById<View>(R.id.optNightDim).setOnClickListener {
+            darkMap = !darkMap
+            applyMapColorFilter()
+            dialog.dismiss()
+        }
+        dialog.findViewById<View>(R.id.optSwitchRole).setOnClickListener {
+            dialog.dismiss()
+            RoleSelectorActivity.openForRoleSwitch(this)
+        }
+        dialog.show()
     }
 
     private fun startCallTimer() {
