@@ -35,6 +35,12 @@ class RideLinkNotificationListener : NotificationListenerService() {
         fun findPendingEndIntent(): PendingIntent? =
             findCallIntent { it.endIntent }
 
+        fun findPendingMuteIntent(): PendingIntent? =
+            findCallIntent { it.muteIntent }
+
+        fun findPendingSpeakerIntent(): PendingIntent? =
+            findCallIntent { it.speakerIntent }
+
         private fun findCallIntent(selector: (CallActions) -> PendingIntent?): PendingIntent? {
             val svc = instance ?: return null
             val active = try {
@@ -55,6 +61,10 @@ class RideLinkNotificationListener : NotificationListenerService() {
         private data class CallActions(
             val answerIntent: PendingIntent?,
             val endIntent: PendingIntent?,
+            val muteIntent: PendingIntent?,
+            val speakerIntent: PendingIntent?,
+            val isMuted: Boolean?,
+            val isSpeaker: Boolean?,
             val hasActiveAction: Boolean
         )
 
@@ -71,6 +81,10 @@ class RideLinkNotificationListener : NotificationListenerService() {
         private fun extractCallActions(notif: Notification): CallActions {
             var answerIntent: PendingIntent? = null
             var endIntent: PendingIntent? = null
+            var muteIntent: PendingIntent? = null
+            var speakerIntent: PendingIntent? = null
+            var isMuted: Boolean? = null
+            var isSpeaker: Boolean? = null
             var hasActiveAction = false
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -98,12 +112,28 @@ class RideLinkNotificationListener : NotificationListenerService() {
                             hasActiveAction = true
                         }
                     }
-                    "mute" in label || "speaker" in label || "hold" in label -> {
+                    "unmute" in label -> {
+                        muteIntent = action.actionIntent
+                        isMuted = true
+                        hasActiveAction = true
+                    }
+                    "mute" in label -> {
+                        muteIntent = action.actionIntent
+                        isMuted = false
+                        hasActiveAction = true
+                    }
+                    "speaker" in label || "earpiece" in label || "handset" in label -> {
+                        speakerIntent = action.actionIntent
+                        isSpeaker = "turn off" in label || "speaker off" in label ||
+                            "earpiece" in label || "handset" in label
+                        hasActiveAction = true
+                    }
+                    "hold" in label || "audio" in label -> {
                         hasActiveAction = true
                     }
                 }
             }
-            return CallActions(answerIntent, endIntent, hasActiveAction)
+            return CallActions(answerIntent, endIntent, muteIntent, speakerIntent, isMuted, isSpeaker, hasActiveAction)
         }
     }
 
@@ -209,6 +239,14 @@ class RideLinkNotificationListener : NotificationListenerService() {
                     if (actions.endIntent != null) {
                         CallController.pendingEndIntent = actions.endIntent
                     }
+                    if (actions.muteIntent != null) {
+                        CallController.pendingMuteIntent = actions.muteIntent
+                        CallController.notifMutedState = actions.isMuted
+                    }
+                    if (actions.speakerIntent != null) {
+                        CallController.pendingSpeakerIntent = actions.speakerIntent
+                        CallController.notifSpeakerState = actions.isSpeaker
+                    }
 
                     // Ignore empty group-summary notifications when a real call notification handles actions
                     val isGroupSummary = (notif.flags and Notification.FLAG_GROUP_SUMMARY) != 0
@@ -248,6 +286,9 @@ class RideLinkNotificationListener : NotificationListenerService() {
                                 callerNumber = text
                             )
                         )
+                        if (actions.muteIntent != null || actions.speakerIntent != null) {
+                            CompanionBtService.sendPacket(this, CallController.currentAudioState(this))
+                        }
                     } else {
                         CompanionBtService.currentCallState = RideLinkConstants.CALL_RINGING
                         CompanionBtService.sendPacket(

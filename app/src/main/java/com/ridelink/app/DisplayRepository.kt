@@ -92,6 +92,9 @@ object DisplayRepository {
                 } else {
                     packet
                 }
+                if (packet.state == RideLinkConstants.CALL_IDLE) {
+                    _callAudioState.value = RideLinkPacket.CallAudioState(false, false)
+                }
             }
             is RideLinkPacket.AutoAnswerSync -> _autoAnswer.value = packet.enabled
             is RideLinkPacket.CallAudioState -> _callAudioState.value = packet
