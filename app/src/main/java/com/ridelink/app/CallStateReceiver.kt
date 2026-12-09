@@ -21,19 +21,27 @@ class CallStateReceiver : BroadcastReceiver() {
             else -> RideLinkConstants.CALL_IDLE
         }
 
+        CompanionBtService.currentCallState = mapped
+
         if (mapped == RideLinkConstants.CALL_RINGING) {
             CallController.scheduleAutoAnswer(context)
-        } else if (mapped == RideLinkConstants.CALL_IDLE) {
+        } else if (mapped == RideLinkConstants.CALL_OFFHOOK) {
+            CallController.cancelAutoAnswer()
+        } else {
             CallController.clearPendingIntents()
         }
 
+        val defaultLabel = if (mapped == RideLinkConstants.CALL_OFFHOOK) "Active Call" else "Incoming Call"
         CompanionBtService.sendPacket(
             context,
             RideLinkPacket.CallEvent(
                 state = mapped,
-                callerName = if (number.isNotBlank()) number else "Incoming Call",
+                callerName = if (number.isNotBlank()) number else defaultLabel,
                 callerNumber = number
             )
         )
+        if (mapped == RideLinkConstants.CALL_OFFHOOK) {
+            CompanionBtService.sendPacket(context, CallController.currentAudioState(context))
+        }
     }
 }

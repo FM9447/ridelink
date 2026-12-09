@@ -74,13 +74,10 @@ class MainDisplayActivity : AppCompatActivity() {
     private var mapStyle: Style? = null
 
     private lateinit var imgManeuverIcon: ImageView
-    private lateinit var navContentGroup: View
-    private lateinit var txtIdleBadge: TextView
     private lateinit var txtDistance: TextView
     private lateinit var txtStreet: TextView
     private lateinit var txtEta: TextView
     private lateinit var viewBtDot: View
-    private lateinit var txtBtStatus: TextView
 
     private lateinit var cardSwiggy: SwipeDismissLayout
     private lateinit var txtSwiggyHeader: TextView
@@ -333,15 +330,12 @@ class MainDisplayActivity : AppCompatActivity() {
 
     private fun bindViews() {
         val root = findViewById<View>(R.id.rootMainContainer)
-        val hudCard = findViewById<View>(R.id.hudCard)
+        val topStack = findViewById<View>(R.id.topStack)
         val bottomStack = findViewById<View>(R.id.bottomStack)
         val baseMarginPx = resources.getDimensionPixelSize(R.dimen.space_md)
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val sys = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            (hudCard.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
-                lp.topMargin = sys.top + baseMarginPx
-                hudCard.layoutParams = lp
-            }
+            topStack.setPadding(0, sys.top, 0, 0)
             (bottomStack.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
                 lp.bottomMargin = sys.bottom + baseMarginPx
                 bottomStack.layoutParams = lp
@@ -350,14 +344,11 @@ class MainDisplayActivity : AppCompatActivity() {
         }
 
         mapView = findViewById(R.id.mapView)
-        navContentGroup = findViewById(R.id.navContentGroup)
-        txtIdleBadge = findViewById(R.id.txtIdleBadge)
         imgManeuverIcon = findViewById(R.id.imgManeuverIcon)
         txtDistance = findViewById(R.id.txtDistance)
         txtStreet = findViewById(R.id.txtStreet)
         txtEta = findViewById(R.id.txtEta)
         viewBtDot = findViewById(R.id.viewBtDot)
-        txtBtStatus = findViewById(R.id.txtBtStatus)
 
         cardSwiggy = findViewById(R.id.cardSwiggy)
         txtSwiggyHeader = findViewById(R.id.txtSwiggyHeader)
@@ -675,18 +666,8 @@ class MainDisplayActivity : AppCompatActivity() {
     private fun observeState() {
         uiScope.launch {
             DisplayRepository.btStatus.collectLatest { status ->
-                val cleanLabel = status.label.removePrefix("BT: ").trim()
                 viewBtDot.setBackgroundResource(
                     if (status.connected) R.drawable.bg_dot_online else R.drawable.bg_dot_offline
-                )
-                txtBtStatus.text = if (status.connected) {
-                    cleanLabel.ifBlank { "Linked" }
-                } else {
-                    if (cleanLabel.contains("Waiting", ignoreCase = true)) "Waiting for phone" else cleanLabel
-                }
-                txtBtStatus.setTextColor(
-                    if (status.connected) Color.parseColor("#F2F4F8")
-                    else Color.parseColor("#8E95A5")
                 )
             }
         }
@@ -704,10 +685,9 @@ class MainDisplayActivity : AppCompatActivity() {
 
         uiScope.launch {
             DisplayRepository.navUpdate.collectLatest { nav ->
-                val showTurn = nav.active || navModeActive
-                updateHudMode(showTurn)
                 txtDistance.text = nav.distance.ifBlank { "--" }
-                txtStreet.text = nav.street.removeSuffix(" (Offline road)").ifBlank { "Navigating..." }
+                txtStreet.text = nav.street.removeSuffix(" (Offline road)")
+                    .ifBlank { if (nav.active) "Navigating..." else "Ready" }
                 updateEtaBadge(nav.eta)
                 imgManeuverIcon.setImageResource(maneuverIconRes(nav.maneuver))
             }
@@ -716,7 +696,6 @@ class MainDisplayActivity : AppCompatActivity() {
         uiScope.launch {
             DisplayRepository.routePolyline.collectLatest { route ->
                 if (route != null && route.points.isNotEmpty()) {
-                    updateHudMode(true)
                     drawRoute(route)
                 }
             }
@@ -853,11 +832,6 @@ class MainDisplayActivity : AppCompatActivity() {
                 500
             )
         }
-    }
-
-    private fun updateHudMode(navigating: Boolean) {
-        navContentGroup.visibility = if (navigating) View.VISIBLE else View.GONE
-        txtIdleBadge.visibility = if (navigating) View.GONE else View.VISIBLE
     }
 
     private fun showMoreOptionsMenu() {

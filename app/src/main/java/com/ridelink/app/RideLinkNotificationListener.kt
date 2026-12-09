@@ -1,10 +1,15 @@
 package com.ridelink.app
 
+import android.Manifest
 import android.app.Notification
+import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.telephony.TelephonyManager
+import androidx.core.content.ContextCompat
 import com.ridelink.shared.RideLinkConstants
 import com.ridelink.shared.RideLinkPacket
 
@@ -104,23 +109,60 @@ class RideLinkNotificationListener : NotificationListenerService() {
 
             else -> {
                 if (notif.category == Notification.CATEGORY_CALL && title.isNotBlank()) {
+                    var hasAnswerAction = false
+                    var hasActiveAction = false
                     notif.actions?.forEach { action ->
                         val label = action.title?.toString()?.lowercase().orEmpty()
                         if (label.contains("answer") || label.contains("accept")) {
+                            hasAnswerAction = true
                             CallController.pendingAnswerIntent = action.actionIntent
                         } else if (label.contains("decline") || label.contains("hang") || label.contains("end") || label.contains("reject")) {
                             CallController.pendingEndIntent = action.actionIntent
+                            if (label.contains("hang") || label.contains("end")) {
+                                hasActiveAction = true
+                            }
+                        } else if (label.contains("mute") || label.contains("speaker") || label.contains("hold")) {
+                            hasActiveAction = true
                         }
                     }
-                    CompanionBtService.sendPacket(
-                        this,
-                        RideLinkPacket.CallEvent(
-                            state = RideLinkConstants.CALL_RINGING,
-                            callerName = title,
-                            callerNumber = text
+
+                    val tmOffhook = if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE)
+                        == PackageManager.PERMISSION_GRANTED
+                    ) {
+                        @Suppress("DEPRECATION")
+                        (getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager)?.callState == TelephonyManager.CALL_STATE_OFFHOOK
+                    } else false
+
+                    val lowerText = text.lowercase()
+                    val notifLooksActive = !hasAnswerAction &&
+                        ((notif.flags and Notification.FLAG_ONGOING_EVENT) != 0) &&
+                        (hasActiveAction || "ongoing" in lowerText || "in call" in lowerText || "dialing" in lowerText)
+
+                    val isOffhook = tmOffhook ||
+                        CompanionBtService.currentCallState == RideLinkConstants.CALL_OFFHOOK ||
+                        notifLooksActive
+
+                    if (isOffhook) {
+                        CallController.cancelAutoAnswer()
+                        CompanionBtService.sendPacket(
+                            this,
+                            RideLinkPacket.CallEvent(
+                                state = RideLinkConstants.CALL_OFFHOOK,
+                                callerName = title,
+                                callerNumber = text
+                            )
                         )
-                    )
-                    CallController.scheduleAutoAnswer(this)
+                    } else {
+                        CompanionBtService.sendPacket(
+                            this,
+                            RideLinkPacket.CallEvent(
+                                state = RideLinkConstants.CALL_RINGING,
+                                callerName = title,
+                                callerNumber = text
+                            )
+                        )
+                        CallController.scheduleAutoAnswer(this)
+                    }
                 }
             }
         }
