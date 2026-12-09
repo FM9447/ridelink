@@ -39,6 +39,10 @@ object CallController {
     @Volatile
     var notifSpeakerState: Boolean? = null
 
+    /** Optional Accessibility fallback registered when service is enabled. */
+    @Volatile
+    var accessibilityCallControl: ((control: String) -> Boolean?)? = null
+
     private val mainHandler = Handler(Looper.getMainLooper())
     private var autoAnswerRunnable: Runnable? = null
 
@@ -228,6 +232,14 @@ object CallController {
             return currentAudioState(appCtx)
         }
 
+        val a11yMuted = accessibilityCallControl?.invoke("mute")
+        if (a11yMuted != null) {
+            notifMutedState = a11yMuted
+            Log.d(TAG, "toggleMute via Accessibility -> muted=$a11yMuted")
+            RideLinkPrefs.log("Call Mic Mute -> $a11yMuted")
+            return currentAudioState(appCtx)
+        }
+
         if (am != null) {
             val prevAm = am.isMicrophoneMute
             am.isMicrophoneMute = wantMuted
@@ -250,6 +262,14 @@ object CallController {
             notifSpeakerState = wantSpeaker
             Log.d(TAG, "toggleSpeaker via notification PendingIntent -> wantSpeaker=$wantSpeaker")
             RideLinkPrefs.log("Call Speaker -> $wantSpeaker")
+            return currentAudioState(appCtx)
+        }
+
+        val a11ySpeaker = accessibilityCallControl?.invoke("speaker")
+        if (a11ySpeaker != null) {
+            notifSpeakerState = a11ySpeaker
+            Log.d(TAG, "toggleSpeaker via Accessibility -> speaker=$a11ySpeaker")
+            RideLinkPrefs.log("Call Speaker -> $a11ySpeaker")
             return currentAudioState(appCtx)
         }
 

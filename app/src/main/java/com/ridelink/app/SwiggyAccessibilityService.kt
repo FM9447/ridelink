@@ -98,6 +98,13 @@ class SwiggyAccessibilityService : AccessibilityService() {
         var instance: SwiggyAccessibilityService? = null
 
         private const val PKG_SWIGGY_PARTNER = "in.swiggy.deliveryapp"
+        private val CALL_UI_PACKAGES = setOf(
+            "com.whatsapp",
+            "com.whatsapp.w4b",
+            "com.google.android.dialer",
+            "com.android.dialer",
+            "com.android.incallui"
+        )
 
         private val REACHED_PICKUP_WORDS = listOf(
             "reached the pickup location",
@@ -202,10 +209,12 @@ class SwiggyAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        CallController.accessibilityCallControl = { control -> toggleCallScreenControl(control) }
     }
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         mainHandler.removeCallbacks(watchdogRunnable)
+        CallController.accessibilityCallControl = null
         if (instance === this) instance = null
         return super.onUnbind(intent)
     }
@@ -323,22 +332,118 @@ class SwiggyAccessibilityService : AccessibilityService() {
         val looksLikeSlider = "slide" in label || "swipe" in label ||
             target.className?.toString()?.contains("SeekBar", ignoreCase = true) == true
 
-        if (!looksLikeSlider) {
-            var current: AccessibilityNodeInfo? = target
-            while (current != null) {
-                if (current.isClickable) {
-                    val cr = Rect()
-                    current.getBoundsInScreen(cr)
-                    if (cr.height() < (screenH * 0.70f) && current.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
-                        return true
-                    }
-                }
-                current = current.parent
-            }
+        if (!looksLikeSlider && clickNodeOrAncestor(target, screenH)) {
+            return true
         }
 
         return performHorizontalSlide(target, targetBounds)
     }
+
+    private fun clickNodeOrAncestor(target: AccessibilityNodeInfo, screenH: Int): Boolean {
+        var current: AccessibilityNodeInfo? = target
+        while (current != null) {
+            if (current.isClickable) {
+                val cr = Rect()
+                current.getBoundsInScreen(cr)
+                if (cr.height() < (screenH * 0.70f) && current.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                    return true
+                }
+            }
+            current = current.parent
+        }
+        return false
+    }
+
+    private fun findCallRoot(): AccessibilityNodeInfo? {
+        val active = try {
+            rootInActiveWindow
+        } catch (_: Exception) {
+            null
+        }
+        if (active != null && active.packageName?.toString() in CALL_UI_PACKAGES) {
+            return active
+        }
+        val windowList = try {
+            windows
+        } catch (_: Exception) {
+            null
+        } ?: return null
+        return windowList.firstOrNull { win ->
+            win.root?.packageName?.toString() in CALL_UI_PACKAGES
+        }?.root
+    }
+
+    /**
+     * Toggles Mute or Speaker on a visible Dialer/WhatsApp call window when unlocked.
+     * Returns the estimated new active state, or null if no call screen is currently interactive.
+     */
+    fun toggleCallScreenControl(control: String): Boolean? {
+        if (RideLinkPrefs.getRole(this) != RideLinkPrefs.ROLE_COMPANION) return null
+        val root = findCallRoot() ?: return null
+        val keywords = when (control) {
+            "mute" -> listOf("unmute", "mute", "microphone")
+            "speaker" -> listOf("turn off speaker", "speaker off", "speaker", "audio", "bluetooth", "earpiece")
+            else -> return null
+        }
+        val matches = ArrayList<AccessibilityNodeInfo>()
+        collectMatchingNodes(root, keywords, matches)
+        val candidate = matches.firstOrNull { node ->
+            val label = nodeLabel(node)
+            label.length <= 32 && "chat" !in label && "group" !in label && "notification" !in label
+        } ?: return null
+
+        val label = nodeLabel(candidate)
+        val wasActive = when (control) {
+            "mute" -> "unmute" in label || candidate.isSelected || candidate.isChecked
+            "speaker" -> "turn off speaker" in label ||
+                "speaker off" in label ||
+                ("speaker" in label && (candidate.isSelected || candidate.isChecked))
+            else -> false
+        }
+        val screenH = resources.displayMetrics.heightPixels.coerceAtLeast(1)
+        if (!clickNodeOrAncestor(candidate, screenH)) return null
+        val nextActive = !wasActive
+
+        // If speaker/audio button opens a route chooser sheet (e.g. Speaker vs Bluetooth), select target after 240ms
+        if (control == "speaker" && ("audio" in label || "bluetooth" in label || "speaker" in label)) {
+            mainHandler.postDelayed({
+                selectRouteSheetOption(wantSpeaker = nextActive, screenH = screenH)
+            }, 240L)
+        }
+        return nextActive
+    }
+
+    private fun selectRouteSheetOption(wantSpeaker: Boolean, screenH: Int) {
+        val root = findCallRoot() ?: return
+        val targets = if (wantSpeaker) {
+            listOf("speaker")
+        } else {
+            listOf("bluetooth", "headset", "buds", "earpiece", "phone")
+        }
+        val matches = ArrayList<AccessibilityNodeInfo>()
+        collectMatchingNodes(root, targets, matches)
+        // Route chooser sheet rows are typically clean single labels like "Speaker" / "Bluetooth" / "Phone"
+        val sheetItem = matches.firstOrNull { node ->
+            val label = nodeLabel(node)
+            val parentClass = node.parent?.className?.toString().orEmpty()
+            val nodeClass = node.className?.toString().orEmpty()
+            label.length <= 28 &&
+                "turn on" !in label &&
+                "turn off" !in label &&
+                (parentClass.contains("RecyclerView", ignoreCase = true) ||
+                    parentClass.contains("ListView", ignoreCase = true) ||
+                    nodeClass.contains("CheckedTextView", ignoreCase = true) ||
+                    nodeClass.contains("RadioButton", ignoreCase = true))
+        }
+        if (sheetItem != null) {
+            clickNodeOrAncestor(sheetItem, screenH)
+        }
+    }
+
+    private fun nodeLabel(node: AccessibilityNodeInfo): String =
+        (node.text?.toString() ?: node.contentDescription?.toString() ?: "")
+            .trim()
+            .lowercase()
 
     private fun performHorizontalSlide(node: AccessibilityNodeInfo, fallbackRect: Rect): Boolean {
         val screenW = resources.displayMetrics.widthPixels.coerceAtLeast(1)

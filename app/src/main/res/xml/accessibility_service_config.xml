@@ -6,4 +6,4 @@
     android:canPerformGestures="true"
     android:canRetrieveWindowContent="true"
     android:notificationTimeout="120"
-    android:packageNames="in.swiggy.deliveryapp" />
+    android:packageNames="in.swiggy.deliveryapp,com.whatsapp,com.whatsapp.w4b,com.google.android.dialer,com.android.dialer,com.android.incallui" />
