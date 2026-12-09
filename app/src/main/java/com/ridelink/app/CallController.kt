@@ -13,10 +13,13 @@ import android.os.Handler
 import android.os.Looper
 import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
+import android.util.Log
 import androidx.core.content.ContextCompat
 import com.ridelink.shared.RideLinkPacket
 
 object CallController {
+
+    private const val TAG = "RideLinkCall"
 
     @Volatile
     var pendingAnswerIntent: PendingIntent? = null
@@ -24,12 +27,28 @@ object CallController {
     @Volatile
     var pendingEndIntent: PendingIntent? = null
 
+    @Volatile
+    var pendingMuteIntent: PendingIntent? = null
+
+    @Volatile
+    var pendingSpeakerIntent: PendingIntent? = null
+
+    @Volatile
+    var notifMutedState: Boolean? = null
+
+    @Volatile
+    var notifSpeakerState: Boolean? = null
+
     private val mainHandler = Handler(Looper.getMainLooper())
     private var autoAnswerRunnable: Runnable? = null
 
     fun clearPendingIntents() {
         pendingAnswerIntent = null
         pendingEndIntent = null
+        pendingMuteIntent = null
+        pendingSpeakerIntent = null
+        notifMutedState = null
+        notifSpeakerState = null
         cancelAutoAnswer()
     }
 
@@ -173,49 +192,93 @@ object CallController {
         return ended
     }
 
-    fun currentAudioState(context: Context): RideLinkPacket.CallAudioState {
-        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-            ?: return RideLinkPacket.CallAudioState(false, false)
-        val speaker = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    @Suppress("DEPRECATION")
+    private fun amIsSpeaker(am: AudioManager): Boolean {
+        val commSpeaker = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             am.communicationDevice?.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
         } else {
-            @Suppress("DEPRECATION")
-            am.isSpeakerphoneOn
+            false
         }
+        return commSpeaker || am.isSpeakerphoneOn
+    }
+
+    fun currentAudioState(context: Context): RideLinkPacket.CallAudioState {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            ?: return RideLinkPacket.CallAudioState(
+                muted = notifMutedState ?: false,
+                speaker = notifSpeakerState ?: false
+            )
         return RideLinkPacket.CallAudioState(
-            muted = am.isMicrophoneMute,
-            speaker = speaker
+            muted = notifMutedState ?: am.isMicrophoneMute,
+            speaker = notifSpeakerState ?: amIsSpeaker(am)
         )
     }
 
     fun toggleMute(context: Context): RideLinkPacket.CallAudioState {
-        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-            ?: return RideLinkPacket.CallAudioState(false, false)
-        val next = !am.isMicrophoneMute
-        am.isMicrophoneMute = next
-        RideLinkPrefs.log("Call Mic Mute -> $next")
-        return currentAudioState(context)
+        val appCtx = context.applicationContext
+        val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        val pi = pendingMuteIntent ?: RideLinkNotificationListener.findPendingMuteIntent()
+        val prevMuted = notifMutedState ?: (am?.isMicrophoneMute == true)
+        val wantMuted = !prevMuted
+
+        if (pi != null && sendPendingIntentCompat(appCtx, pi)) {
+            notifMutedState = wantMuted
+            Log.d(TAG, "toggleMute via notification PendingIntent -> wantMuted=$wantMuted")
+            RideLinkPrefs.log("Call Mic Mute -> $wantMuted")
+            return currentAudioState(appCtx)
+        }
+
+        if (am != null) {
+            val prevAm = am.isMicrophoneMute
+            am.isMicrophoneMute = wantMuted
+            val afterAm = am.isMicrophoneMute
+            Log.d(TAG, "toggleMute via AudioManager prev=$prevAm want=$wantMuted after=$afterAm")
+            RideLinkPrefs.log("Call Mic Mute -> $afterAm")
+        }
+        return currentAudioState(appCtx)
     }
 
+    @Suppress("DEPRECATION")
     fun toggleSpeaker(context: Context): RideLinkPacket.CallAudioState {
-        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-            ?: return RideLinkPacket.CallAudioState(false, false)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val isSpeaker = am.communicationDevice?.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
-            if (isSpeaker) {
-                am.clearCommunicationDevice()
-            } else {
-                val spk = am.availableCommunicationDevices.firstOrNull {
-                    it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
-                }
-                if (spk != null) am.setCommunicationDevice(spk)
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            am.isSpeakerphoneOn = !am.isSpeakerphoneOn
+        val appCtx = context.applicationContext
+        val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        val pi = pendingSpeakerIntent ?: RideLinkNotificationListener.findPendingSpeakerIntent()
+        val prevSpeaker = notifSpeakerState ?: (am != null && amIsSpeaker(am))
+        val wantSpeaker = !prevSpeaker
+
+        if (pi != null && sendPendingIntentCompat(appCtx, pi)) {
+            notifSpeakerState = wantSpeaker
+            Log.d(TAG, "toggleSpeaker via notification PendingIntent -> wantSpeaker=$wantSpeaker")
+            RideLinkPrefs.log("Call Speaker -> $wantSpeaker")
+            return currentAudioState(appCtx)
         }
-        val state = currentAudioState(context)
-        RideLinkPrefs.log("Call Speaker -> ${state.speaker}")
-        return state
+
+        if (am != null) {
+            var commSetResult: Boolean? = null
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (!wantSpeaker) {
+                    am.clearCommunicationDevice()
+                } else {
+                    if (am.isBluetoothScoOn) {
+                        am.isBluetoothScoOn = false
+                        am.stopBluetoothSco()
+                    }
+                    val spk = am.availableCommunicationDevices.firstOrNull {
+                        it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                    }
+                    if (spk != null) {
+                        commSetResult = am.setCommunicationDevice(spk)
+                    }
+                }
+            }
+            am.isSpeakerphoneOn = wantSpeaker
+            val afterComm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) am.communicationDevice?.type else -1
+            Log.d(
+                TAG,
+                "toggleSpeaker via AudioManager want=$wantSpeaker commSetResult=$commSetResult afterCommType=$afterComm isSpkOn=${am.isSpeakerphoneOn}"
+            )
+            RideLinkPrefs.log("Call Speaker -> ${amIsSpeaker(am)}")
+        }
+        return currentAudioState(appCtx)
     }
 }
