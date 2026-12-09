@@ -8,13 +8,10 @@
     android:padding="@dimen/space_xl">
 
     <ImageView
-        android:layout_width="@dimen/touch_min"
-        android:layout_height="@dimen/touch_min"
-        android:background="@drawable/bg_icon_box"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
         android:contentDescription="@string/app_name"
-        android:padding="@dimen/space_md"
-        android:src="@drawable/ic_navigation"
-        android:tint="@color/rl_accent" />
+        android:src="@drawable/ic_ridelink_logo" />
 
     <TextView
         android:layout_width="wrap_content"
