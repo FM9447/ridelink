@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="rl_canvas">#0B0C10</color>
+    <color name="rl_surface">#13151B</color>
+    <color name="rl_surface_elevated">#1B1E27</color>
+    <color name="rl_surface_glass">#E613151C</color>
+    <color name="rl_hairline">#242834</color>
+
+    <color name="rl_text_primary">#F2F4F8</color>
+    <color name="rl_text_secondary">#8E95A5</color>
+    <color name="rl_text_muted">#5E6473</color>
+
+    <color name="rl_accent">#5C6BF2</color>
+    <color name="rl_cta_bg">#F2F4F8</color>
+    <color name="rl_cta_text">#0B0C10</color>
+
+    <color name="rl_online">#22C55E</color>
+    <color name="rl_danger">#E0525E</color>
+</resources>

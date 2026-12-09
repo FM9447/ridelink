@@ -339,11 +339,13 @@ class CompanionActivity : AppCompatActivity() {
             RideLinkPrefs.btStatus.collectLatest { status ->
                 txtBtStatus.text = status
                 val connected = status.startsWith("Connected", ignoreCase = true)
-                txtStatusPill.text = if (connected) "● LINKED" else "○ OFFLINE"
+                txtStatusPill.text = if (connected) "Linked" else "Offline"
                 txtStatusPill.setBackgroundResource(
-                    if (connected) R.drawable.btn_box_solid else R.drawable.btn_box_outline
+                    if (connected) R.drawable.btn_box_accent else R.drawable.btn_box_outline
                 )
-                txtStatusPill.setTextColor(if (connected) Color.WHITE else Color.parseColor("#B4AED1"))
+                txtStatusPill.setTextColor(
+                    if (connected) Color.WHITE else Color.parseColor("#8E95A5")
+                )
             }
         }
         uiScope.launch {

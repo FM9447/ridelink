@@ -27,6 +27,8 @@ import android.view.View
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.Button
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -67,10 +69,11 @@ class MainDisplayActivity : AppCompatActivity() {
     private var mapLibreMap: MapLibreMap? = null
     private var mapStyle: Style? = null
 
-    private lateinit var txtManeuverIcon: TextView
+    private lateinit var imgManeuverIcon: ImageView
     private lateinit var txtDistance: TextView
     private lateinit var txtStreet: TextView
     private lateinit var txtEta: TextView
+    private lateinit var viewBtDot: View
     private lateinit var txtBtStatus: TextView
     private lateinit var txtAutoAns: Button
 
@@ -90,12 +93,13 @@ class MainDisplayActivity : AppCompatActivity() {
 
     private lateinit var panelActiveCall: LinearLayout
     private lateinit var txtCallTimer: TextView
-    private lateinit var btnCallMute: Button
-    private lateinit var btnCallSpeaker: Button
-    private lateinit var btnCallEnd: Button
-    private lateinit var btnCenter: Button
-    private lateinit var btnMapMode: Button
-    private lateinit var btnNightMode: Button
+    private lateinit var btnCallMute: ImageButton
+    private lateinit var btnCallSpeaker: ImageButton
+    private lateinit var btnCallEnd: ImageButton
+    private lateinit var btnCenter: ImageButton
+    private lateinit var txtMapModeLabel: TextView
+    private lateinit var imgNightMode: ImageView
+    private lateinit var txtNightModeLabel: TextView
 
     private var callStartMs = 0L
     private val timerHandler = Handler(Looper.getMainLooper())
@@ -323,10 +327,11 @@ class MainDisplayActivity : AppCompatActivity() {
 
     private fun bindViews() {
         mapView = findViewById(R.id.mapView)
-        txtManeuverIcon = findViewById(R.id.txtManeuverIcon)
+        imgManeuverIcon = findViewById(R.id.imgManeuverIcon)
         txtDistance = findViewById(R.id.txtDistance)
         txtStreet = findViewById(R.id.txtStreet)
         txtEta = findViewById(R.id.txtEta)
+        viewBtDot = findViewById(R.id.viewBtDot)
         txtBtStatus = findViewById(R.id.txtBtStatus)
         txtAutoAns = findViewById(R.id.txtAutoAns)
 
@@ -369,13 +374,13 @@ class MainDisplayActivity : AppCompatActivity() {
             DisplayBtServerService.sendRemoteAction(this, RideLinkConstants.ACTION_END_CALL)
         }
 
-        findViewById<Button>(R.id.btnZoomIn).setOnClickListener {
+        findViewById<View>(R.id.btnZoomIn).setOnClickListener {
             manualZoomUntilMs = System.currentTimeMillis() + MANUAL_ZOOM_HOLD_MS
             val map = mapLibreMap ?: return@setOnClickListener
             val z = (map.cameraPosition.zoom + 1.0).coerceAtMost(20.0)
             map.animateCamera(CameraUpdateFactory.zoomTo(z), 280)
         }
-        findViewById<Button>(R.id.btnZoomOut).setOnClickListener {
+        findViewById<View>(R.id.btnZoomOut).setOnClickListener {
             manualZoomUntilMs = System.currentTimeMillis() + MANUAL_ZOOM_HOLD_MS
             val map = mapLibreMap ?: return@setOnClickListener
             val z = (map.cameraPosition.zoom - 1.0).coerceAtLeast(3.0)
@@ -408,25 +413,28 @@ class MainDisplayActivity : AppCompatActivity() {
             }
         }
 
-        btnMapMode = findViewById(R.id.btnDarkMap)
-        btnMapMode.setOnClickListener {
+        txtMapModeLabel = findViewById(R.id.txtMapModeLabel)
+        findViewById<View>(R.id.btnDarkMap).setOnClickListener {
             satelliteMode = !satelliteMode
-            btnMapMode.text = if (satelliteMode) "SAT · ON" else "MAP · ON"
+            txtMapModeLabel.text = if (satelliteMode) "Satellite" else "Street"
             applyTileMode()
         }
 
-        findViewById<Button>(R.id.btnOfflineMaps).setOnClickListener {
+        findViewById<View>(R.id.btnOfflineMaps).setOnClickListener {
             startActivity(Intent(this, OfflineMapsActivity::class.java))
         }
 
-        btnNightMode = findViewById(R.id.btnNightMode)
-        btnNightMode.setOnClickListener {
+        imgNightMode = findViewById(R.id.imgNightMode)
+        txtNightModeLabel = findViewById(R.id.txtNightModeLabel)
+        findViewById<View>(R.id.btnNightMode).setOnClickListener {
             darkMap = !darkMap
-            btnNightMode.setTextColor(if (darkMap) Color.WHITE else Color.parseColor("#A1A1AA"))
+            val tint = if (darkMap) Color.parseColor("#5C6BF2") else Color.parseColor("#8E95A5")
+            imgNightMode.setColorFilter(tint)
+            txtNightModeLabel.setTextColor(if (darkMap) Color.parseColor("#F2F4F8") else Color.parseColor("#8E95A5"))
             applyMapColorFilter()
         }
 
-        findViewById<Button>(R.id.btnSwitchRole).setOnClickListener {
+        findViewById<View>(R.id.btnSwitchRole).setOnClickListener {
             RoleSelectorActivity.openForRoleSwitch(this)
         }
 
@@ -647,34 +655,41 @@ class MainDisplayActivity : AppCompatActivity() {
     private fun observeState() {
         uiScope.launch {
             DisplayRepository.btStatus.collectLatest { status ->
-                val cleanLabel = status.label.removePrefix("BT: ").uppercase()
-                txtBtStatus.text = if (status.connected) "● $cleanLabel" else "○ $cleanLabel"
+                val cleanLabel = status.label.removePrefix("BT: ").trim()
+                viewBtDot.setBackgroundResource(
+                    if (status.connected) R.drawable.bg_dot_online else R.drawable.bg_dot_offline
+                )
+                txtBtStatus.text = if (status.connected) {
+                    cleanLabel.ifBlank { "Linked" }
+                } else {
+                    if (cleanLabel.contains("Waiting", ignoreCase = true)) "Waiting for phone" else cleanLabel
+                }
                 txtBtStatus.setTextColor(
-                    if (status.connected) Color.WHITE
-                    else Color.parseColor("#A1A1AA")
+                    if (status.connected) Color.parseColor("#F2F4F8")
+                    else Color.parseColor("#8E95A5")
                 )
             }
         }
 
         uiScope.launch {
             DisplayRepository.autoAnswer.collectLatest { enabled ->
-                txtAutoAns.text = if (enabled) "AUTO ANS · ON" else "AUTO ANS · OFF"
+                txtAutoAns.text = if (enabled) "Auto-answer on" else "Auto-answer off"
                 if (enabled) {
-                    txtAutoAns.setBackgroundResource(R.drawable.btn_box_solid)
+                    txtAutoAns.setBackgroundResource(R.drawable.btn_box_accent)
                     txtAutoAns.setTextColor(Color.WHITE)
                 } else {
-                    txtAutoAns.setBackgroundResource(R.drawable.btn_box_outline)
-                    txtAutoAns.setTextColor(Color.parseColor("#B4AED1"))
+                    txtAutoAns.setBackgroundResource(R.drawable.bg_pill_chip)
+                    txtAutoAns.setTextColor(Color.parseColor("#8E95A5"))
                 }
             }
         }
 
         uiScope.launch {
             DisplayRepository.navUpdate.collectLatest { nav ->
-                txtDistance.text = nav.distance.ifBlank { "--" }
+                txtDistance.text = nav.distance.ifBlank { if (nav.active) "--" else "Standby" }
                 txtStreet.text = nav.street.removeSuffix(" (Offline road)").ifBlank { "Navigating..." }
                 updateEtaBadge(nav.eta)
-                txtManeuverIcon.text = maneuverGlyph(nav.maneuver)
+                imgManeuverIcon.setImageResource(maneuverIconRes(nav.maneuver))
             }
         }
 
@@ -706,8 +721,8 @@ class MainDisplayActivity : AppCompatActivity() {
                         stopCallTimer()
                         panelActiveCall.visibility = View.GONE
                         cardCall.visibility = View.VISIBLE
-                        txtCallState.text = "INCOMING CALL"
-                        txtCallerName.text = call.callerName.ifBlank { "Incoming Call" }
+                        txtCallState.text = "Incoming call"
+                        txtCallerName.text = call.callerName.ifBlank { "Incoming call" }
                         txtCallerNumber.text = call.callerNumber
                         btnAnswer.visibility = View.VISIBLE
                     }
@@ -727,8 +742,8 @@ class MainDisplayActivity : AppCompatActivity() {
 
         uiScope.launch {
             DisplayRepository.callAudioState.collectLatest { audio ->
-                applyToggleStyle(btnCallMute, audio.muted, "MUTED", "MUTE")
-                applyToggleStyle(btnCallSpeaker, audio.speaker, "SPKR ON", "SPKR")
+                applyToggleStyle(btnCallMute, audio.muted)
+                applyToggleStyle(btnCallSpeaker, audio.speaker)
             }
         }
         uiScope.launch {
@@ -741,16 +756,18 @@ class MainDisplayActivity : AppCompatActivity() {
                 cardSwiggy.resetSwipePosition()
                 cardSwiggy.visibility = View.VISIBLE
                 val isNew = order.stage == RideLinkConstants.SWIGGY_STAGE_ACCEPT
-                txtSwiggyHeader.text = if (isNew) "SWIGGY ORDER" else "SWIGGY · ${order.stage.replace('_', ' ')}"
-                txtSwiggyRestaurant.text = order.restaurant.ifBlank { "Swiggy Order" }
+                val stagePretty = order.stage.lowercase().replace('_', ' ')
+                    .replaceFirstChar { it.uppercase() }
+                txtSwiggyHeader.text = if (isNew) "Order request" else stagePretty
+                txtSwiggyRestaurant.text = order.restaurant.ifBlank { "Swiggy order" }
                 val parts = listOfNotNull(
                     order.payout.takeIf { it.isNotBlank() },
                     order.distance.takeIf { it.isNotBlank() },
                     order.rawSummary.takeIf { it.isNotBlank() && it != order.restaurant }
                 )
                 txtSwiggyDetails.text = parts.joinToString(" · ")
-                btnSwiggyAccept.text = order.ctaLabel.ifBlank { if (isNew) "ACCEPT ORDER" else "ADVANCE" }
-                btnSwiggyReject.text = if (isNew) "REJECT" else "HIDE"
+                btnSwiggyAccept.text = if (isNew) "Accept order" else stagePretty
+                btnSwiggyReject.text = if (isNew) "Reject" else "Hide"
             }
         }
     }
@@ -831,10 +848,9 @@ class MainDisplayActivity : AppCompatActivity() {
         txtCallTimer.text = "00:00"
     }
 
-    private fun applyToggleStyle(btn: Button, active: Boolean, activeLabel: String, idleLabel: String) {
-        btn.text = if (active) activeLabel else idleLabel
-        btn.setBackgroundResource(if (active) R.drawable.btn_box_solid else R.drawable.btn_box_outline)
-        btn.setTextColor(if (active) Color.WHITE else Color.parseColor("#B4AED1"))
+    private fun applyToggleStyle(btn: ImageButton, active: Boolean) {
+        btn.setBackgroundResource(if (active) R.drawable.btn_box_accent else R.drawable.btn_box_outline)
+        btn.setColorFilter(Color.parseColor("#F2F4F8"))
     }
 
     private fun createNavArrowBitmap(): Bitmap {
@@ -935,13 +951,13 @@ class MainDisplayActivity : AppCompatActivity() {
     private fun updateCenterButtonUi() {
         if (!::btnCenter.isInitialized) return
         if (!followGps) {
-            btnCenter.text = "RE-CTR"
-            btnCenter.setBackgroundResource(R.drawable.btn_box_solid)
-            btnCenter.setTextColor(Color.WHITE)
+            btnCenter.setBackgroundResource(R.drawable.bg_squircle_accent)
+            btnCenter.setImageResource(R.drawable.ic_gps)
+            btnCenter.setColorFilter(Color.WHITE)
         } else {
-            btnCenter.text = if (headingUpMode) "GPS ▲" else "GPS N"
-            btnCenter.setBackgroundColor(Color.TRANSPARENT)
-            btnCenter.setTextColor(Color.WHITE)
+            btnCenter.setBackgroundResource(R.drawable.bg_squircle_btn)
+            btnCenter.setImageResource(if (headingUpMode) R.drawable.ic_navigation else R.drawable.ic_gps)
+            btnCenter.setColorFilter(if (headingUpMode) Color.parseColor("#F2F4F8") else Color.parseColor("#8E95A5"))
         }
     }
 
@@ -1222,7 +1238,7 @@ class MainDisplayActivity : AppCompatActivity() {
         }
         if (remMeters <= 40.0) {
             nextTurnDistMeters = remMeters
-            txtManeuverIcon.text = "★"
+            imgManeuverIcon.setImageResource(R.drawable.ic_flag)
             txtDistance.text = "Arrived"
             updateEtaBadge("0 min · 0 m")
             return
@@ -1247,11 +1263,13 @@ class MainDisplayActivity : AppCompatActivity() {
             if (ahead >= 25.0 && kotlin.math.abs(delta) >= 35.0) {
                 nextTurnDistMeters = ahead
                 if (idx >= 1) {
-                    txtManeuverIcon.text = when {
-                        kotlin.math.abs(delta) >= 145.0 -> "↺"
-                        delta < 0.0 -> "↰"
-                        else -> "↱"
-                    }
+                    imgManeuverIcon.setImageResource(
+                        when {
+                            kotlin.math.abs(delta) >= 145.0 -> R.drawable.ic_arrow_uturn
+                            delta < 0.0 -> R.drawable.ic_arrow_left
+                            else -> R.drawable.ic_arrow_right
+                        }
+                    )
                     txtDistance.text = if (ahead >= 1000.0) "${"%.1f".format(ahead / 1000.0)} km" else "${ahead.toInt()} m"
                 }
                 return
@@ -1260,15 +1278,15 @@ class MainDisplayActivity : AppCompatActivity() {
         nextTurnDistMeters = remMeters
     }
 
-    private fun maneuverGlyph(raw: String): String {
+    private fun maneuverIconRes(raw: String): Int {
         val m = raw.lowercase()
         return when {
-            "left" in m && "u-turn" !in m -> "↰"
-            "right" in m && "u-turn" !in m -> "↱"
-            "u-turn" in m || "uturn" in m -> "↺"
-            "roundabout" in m || "rotary" in m -> "⟳"
-            "arrive" in m || "destination" in m -> "★"
-            else -> "↑"
+            "left" in m && "u-turn" !in m -> R.drawable.ic_arrow_left
+            "right" in m && "u-turn" !in m -> R.drawable.ic_arrow_right
+            "u-turn" in m || "uturn" in m -> R.drawable.ic_arrow_uturn
+            "roundabout" in m || "rotary" in m -> R.drawable.ic_roundabout
+            "arrive" in m || "destination" in m -> R.drawable.ic_flag
+            else -> R.drawable.ic_arrow_up
         }
     }
 
