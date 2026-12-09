@@ -77,6 +77,13 @@ class MainDisplayActivity : AppCompatActivity() {
     private lateinit var txtGpsSource: TextView
     private lateinit var txtSpeed: TextView
 
+    private lateinit var cardSwiggy: LinearLayout
+    private lateinit var txtSwiggyHeader: TextView
+    private lateinit var txtSwiggyRestaurant: TextView
+    private lateinit var txtSwiggyDetails: TextView
+    private lateinit var btnSwiggyReject: Button
+    private lateinit var btnSwiggyAccept: Button
+
     private lateinit var cardCall: LinearLayout
     private lateinit var txtCallState: TextView
     private lateinit var txtCallerName: TextView
@@ -338,6 +345,13 @@ class MainDisplayActivity : AppCompatActivity() {
             )
         }
 
+        cardSwiggy = findViewById(R.id.cardSwiggy)
+        txtSwiggyHeader = findViewById(R.id.txtSwiggyHeader)
+        txtSwiggyRestaurant = findViewById(R.id.txtSwiggyRestaurant)
+        txtSwiggyDetails = findViewById(R.id.txtSwiggyDetails)
+        btnSwiggyReject = findViewById(R.id.btnSwiggyReject)
+        btnSwiggyAccept = findViewById(R.id.btnSwiggyAccept)
+
         cardCall = findViewById(R.id.cardCall)
         txtCallState = findViewById(R.id.txtCallState)
         txtCallerName = findViewById(R.id.txtCallerName)
@@ -427,6 +441,25 @@ class MainDisplayActivity : AppCompatActivity() {
         }
         btnHangUp.setOnClickListener {
             DisplayBtServerService.sendRemoteAction(this, RideLinkConstants.ACTION_END_CALL)
+        }
+        btnSwiggyAccept.setOnClickListener {
+            val stage = DisplayRepository.swiggyOrder.value?.stage ?: RideLinkConstants.SWIGGY_STAGE_ACCEPT
+            val action = if (stage == RideLinkConstants.SWIGGY_STAGE_ACCEPT) {
+                RideLinkConstants.ACTION_ACCEPT_SWIGGY
+            } else {
+                RideLinkConstants.ACTION_SWIGGY_ADVANCE
+            }
+            DisplayBtServerService.sendRemoteAction(this, action)
+        }
+        btnSwiggyReject.setOnClickListener {
+            val stage = DisplayRepository.swiggyOrder.value?.stage ?: RideLinkConstants.SWIGGY_STAGE_ACCEPT
+            val action = if (stage == RideLinkConstants.SWIGGY_STAGE_ACCEPT) {
+                RideLinkConstants.ACTION_REJECT_SWIGGY
+            } else {
+                RideLinkConstants.ACTION_DISMISS_SWIGGY
+            }
+            DisplayBtServerService.sendRemoteAction(this, action)
+            DisplayRepository.dismissSwiggyLocally()
         }
     }
 
@@ -697,6 +730,26 @@ class MainDisplayActivity : AppCompatActivity() {
             DisplayRepository.callAudioState.collectLatest { audio ->
                 applyToggleStyle(btnCallMute, audio.muted, "MUTED", "MUTE")
                 applyToggleStyle(btnCallSpeaker, audio.speaker, "SPKR ON", "SPKR")
+            }
+        }
+        uiScope.launch {
+            DisplayRepository.swiggyOrder.collectLatest { order ->
+                if (order == null || !order.active) {
+                    cardSwiggy.visibility = View.GONE
+                    return@collectLatest
+                }
+                cardSwiggy.visibility = View.VISIBLE
+                val isNew = order.stage == RideLinkConstants.SWIGGY_STAGE_ACCEPT
+                txtSwiggyHeader.text = if (isNew) "SWIGGY ORDER" else "SWIGGY · ${order.stage.replace('_', ' ')}"
+                txtSwiggyRestaurant.text = order.restaurant.ifBlank { "Swiggy Order" }
+                val parts = listOfNotNull(
+                    order.payout.takeIf { it.isNotBlank() },
+                    order.distance.takeIf { it.isNotBlank() },
+                    order.rawSummary.takeIf { it.isNotBlank() && it != order.restaurant }
+                )
+                txtSwiggyDetails.text = parts.joinToString(" · ")
+                btnSwiggyAccept.text = order.ctaLabel.ifBlank { if (isNew) "ACCEPT ORDER" else "ADVANCE" }
+                btnSwiggyReject.text = if (isNew) "DISMISS" else "HIDE"
             }
         }
     }

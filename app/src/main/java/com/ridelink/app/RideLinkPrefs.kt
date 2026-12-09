@@ -13,6 +13,7 @@ object RideLinkPrefs {
     private const val KEY_ROLE = "device_role"
     private const val KEY_TARGET_MAC = "target_bt_mac"
     private const val KEY_TARGET_NAME = "target_bt_name"
+    private const val KEY_ACCEPT_KEYWORDS = "swiggy_accept_keywords"
     private const val KEY_AUTO_ANSWER = "auto_answer_calls"
     private const val KEY_LAST_LAT = "last_gps_lat"
     private const val KEY_LAST_LON = "last_gps_lon"
@@ -57,6 +58,19 @@ object RideLinkPrefs {
             .edit()
             .putString(KEY_TARGET_MAC, mac)
             .putString(KEY_TARGET_NAME, name)
+            .apply()
+    }
+
+    fun getAcceptKeywords(context: Context): List<String> {
+        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_ACCEPT_KEYWORDS, "accept,accept order,confirm order") ?: "accept"
+        return raw.split(",").map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+    }
+
+    fun setAcceptKeywords(context: Context, csv: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_ACCEPT_KEYWORDS, csv)
             .apply()
     }
 

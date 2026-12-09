@@ -17,7 +17,17 @@ object RideLinkConstants {
     const val ACTION_END_CALL = "END_CALL"
     const val ACTION_TOGGLE_MUTE = "TOGGLE_MUTE"
     const val ACTION_TOGGLE_SPEAKER = "TOGGLE_SPEAKER"
+    const val ACTION_ACCEPT_SWIGGY = "ACCEPT_SWIGGY"
+    const val ACTION_REJECT_SWIGGY = "REJECT_SWIGGY"
+    const val ACTION_SWIGGY_ADVANCE = "SWIGGY_ADVANCE"
+    const val ACTION_DISMISS_SWIGGY = "DISMISS_SWIGGY"
     const val ACTION_AUTO_ANSWER_ON = "AUTO_ANSWER_ON"
+
+    const val SWIGGY_STAGE_ACCEPT = "ACCEPT"
+    const val SWIGGY_STAGE_REACHED_PICKUP = "REACHED_PICKUP"
+    const val SWIGGY_STAGE_PICKED_UP = "PICKED_UP"
+    const val SWIGGY_STAGE_REACHED_CUSTOMER = "REACHED_CUSTOMER"
+    const val SWIGGY_STAGE_DELIVERED = "DELIVERED"
     const val ACTION_AUTO_ANSWER_OFF = "AUTO_ANSWER_OFF"
     const val ACTION_PING = "PING"
     const val ACTION_PONG = "PONG"
@@ -57,6 +67,16 @@ sealed class RideLinkPacket {
         val state: String,
         val callerName: String,
         val callerNumber: String
+    ) : RideLinkPacket()
+
+    data class SwiggyOrder(
+        val active: Boolean,
+        val restaurant: String,
+        val payout: String,
+        val distance: String,
+        val rawSummary: String,
+        val stage: String = RideLinkConstants.SWIGGY_STAGE_ACCEPT,
+        val ctaLabel: String = "ACCEPT"
     ) : RideLinkPacket()
 
     data class RemoteAction(
@@ -117,6 +137,16 @@ object PacketCodec {
                 obj.put("state", packet.state)
                 obj.put("name", packet.callerName)
                 obj.put("number", packet.callerNumber)
+            }
+            is RideLinkPacket.SwiggyOrder -> {
+                obj.put("type", "swiggy")
+                obj.put("active", packet.active)
+                obj.put("restaurant", packet.restaurant)
+                obj.put("payout", packet.payout)
+                obj.put("distance", packet.distance)
+                obj.put("summary", packet.rawSummary)
+                obj.put("stage", packet.stage)
+                obj.put("cta", packet.ctaLabel)
             }
             is RideLinkPacket.RemoteAction -> {
                 obj.put("type", "action")
@@ -181,6 +211,15 @@ object PacketCodec {
                     state = obj.optString("state", RideLinkConstants.CALL_IDLE),
                     callerName = obj.optString("name", "Unknown"),
                     callerNumber = obj.optString("number", "")
+                )
+                "swiggy" -> RideLinkPacket.SwiggyOrder(
+                    active = obj.optBoolean("active", false),
+                    restaurant = obj.optString("restaurant", "New Order"),
+                    payout = obj.optString("payout", ""),
+                    distance = obj.optString("distance", ""),
+                    rawSummary = obj.optString("summary", ""),
+                    stage = obj.optString("stage", RideLinkConstants.SWIGGY_STAGE_ACCEPT),
+                    ctaLabel = obj.optString("cta", "ACCEPT")
                 )
                 "action" -> RideLinkPacket.RemoteAction(
                     action = obj.optString("action", "")

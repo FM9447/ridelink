@@ -15,6 +15,7 @@ import android.os.CancellationSignal
 import android.provider.Settings
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -50,7 +51,10 @@ class CompanionActivity : AppCompatActivity() {
     private lateinit var cardPermissions: LinearLayout
     private lateinit var btnRuntimePerms: Button
     private lateinit var btnNotifAccess: Button
+    private lateinit var btnAccessibility: Button
     private lateinit var switchAutoAnswer: SwitchCompat
+    private lateinit var edtKeywords: EditText
+    private lateinit var btnSaveKeywords: Button
 
     private val uiScope = CoroutineScope(Dispatchers.Main + Job())
 
@@ -68,16 +72,26 @@ class CompanionActivity : AppCompatActivity() {
         txtTargetDevice = findViewById(R.id.txtTargetDevice)
         txtLog = findViewById(R.id.txtLog)
         switchAutoAnswer = findViewById(R.id.switchAutoAnswer)
+        edtKeywords = findViewById(R.id.edtKeywords)
+        btnSaveKeywords = findViewById(R.id.btnSaveKeywords)
 
         cardPermissions = findViewById(R.id.cardPermissions)
         btnRuntimePerms = findViewById(R.id.btnRuntimePerms)
         btnNotifAccess = findViewById(R.id.btnNotifAccess)
+        btnAccessibility = findViewById(R.id.btnAccessibility)
 
         switchAutoAnswer.isChecked = RideLinkPrefs.isAutoAnswerEnabled(this)
         switchAutoAnswer.setOnCheckedChangeListener { _, isChecked ->
             RideLinkPrefs.setAutoAnswerEnabled(this, isChecked)
             CompanionBtService.sendPacket(this, RideLinkPacket.AutoAnswerSync(isChecked))
             RideLinkPrefs.log("Auto-answer all calls: ${if (isChecked) "ON" else "OFF"}")
+        }
+        edtKeywords.setText(RideLinkPrefs.getAcceptKeywords(this).joinToString(", "))
+        btnSaveKeywords.setOnClickListener {
+            val kw = edtKeywords.text.toString().trim()
+            RideLinkPrefs.setAcceptKeywords(this, kw)
+            Toast.makeText(this, "Swiggy keywords saved", Toast.LENGTH_SHORT).show()
+            RideLinkPrefs.log("Swiggy accept keywords updated: $kw")
         }
         refreshTargetLabel()
 
@@ -94,6 +108,9 @@ class CompanionActivity : AppCompatActivity() {
         btnRuntimePerms.setOnClickListener { requestRuntimePermissions() }
         btnNotifAccess.setOnClickListener {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }
+        btnAccessibility.setOnClickListener {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
         observeState()
@@ -130,10 +147,13 @@ class CompanionActivity : AppCompatActivity() {
 
         val notifEnabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")
             ?.contains(packageName) == true
+        val accEnabled = Settings.Secure.getString(contentResolver, "enabled_accessibility_services")
+            ?.contains(packageName) == true
 
         btnRuntimePerms.visibility = if (runtimeAllOk) View.GONE else View.VISIBLE
         btnNotifAccess.visibility = if (notifEnabled) View.GONE else View.VISIBLE
-        cardPermissions.visibility = if (runtimeAllOk && notifEnabled) View.GONE else View.VISIBLE
+        btnAccessibility.visibility = if (accEnabled) View.GONE else View.VISIBLE
+        cardPermissions.visibility = if (runtimeAllOk && notifEnabled && accEnabled) View.GONE else View.VISIBLE
     }
 
     override fun onNewIntent(intent: Intent?) {

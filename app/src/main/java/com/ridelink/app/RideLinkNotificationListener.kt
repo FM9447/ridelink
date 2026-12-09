@@ -10,6 +10,7 @@ class RideLinkNotificationListener : NotificationListenerService() {
 
     companion object {
         private const val PKG_GOOGLE_MAPS = "com.google.android.apps.maps"
+        private const val PKG_SWIGGY_PARTNER = "in.swiggy.deliveryapp"
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
@@ -39,6 +40,53 @@ class RideLinkNotificationListener : NotificationListenerService() {
                         eta = subText
                     )
                 )
+            }
+
+            PKG_SWIGGY_PARTNER -> {
+                val body = bigText.ifBlank { text }
+                val combined = "$title $body".lowercase()
+                val stagePair = when {
+                    "accept" in combined || "new order" in combined ->
+                        RideLinkConstants.SWIGGY_STAGE_ACCEPT to "ACCEPT"
+                    "reached" in combined && ("customer" in combined || "delivery" in combined || "drop" in combined) ->
+                        RideLinkConstants.SWIGGY_STAGE_REACHED_CUSTOMER to "REACHED DROP"
+                    "reached" in combined || "arrived" in combined ->
+                        RideLinkConstants.SWIGGY_STAGE_REACHED_PICKUP to "REACHED PICKUP"
+                    "picked" in combined || "pickup" in combined ->
+                        RideLinkConstants.SWIGGY_STAGE_PICKED_UP to "PICKED UP"
+                    "deliver" in combined ->
+                        RideLinkConstants.SWIGGY_STAGE_DELIVERED to "DELIVERED"
+                    else -> null
+                }
+                if (stagePair != null) {
+                    val acceptAction = notif.actions?.firstOrNull { action ->
+                        val label = action.title?.toString()?.lowercase().orEmpty()
+                        label.contains("accept") || label.contains("confirm") ||
+                            label.contains("reached") || label.contains("picked") || label.contains("deliver")
+                    }
+                    val rejectAction = notif.actions?.firstOrNull { action ->
+                        val label = action.title?.toString()?.lowercase().orEmpty()
+                        label.contains("reject") || label.contains("decline") || label.contains("skip")
+                    }
+                    if (acceptAction?.actionIntent != null) {
+                        SwiggyActionBridge.pendingAcceptIntent = acceptAction.actionIntent
+                    }
+                    if (rejectAction?.actionIntent != null) {
+                        SwiggyActionBridge.pendingRejectIntent = rejectAction.actionIntent
+                    }
+                    CompanionBtService.sendPacket(
+                        this,
+                        RideLinkPacket.SwiggyOrder(
+                            active = true,
+                            restaurant = title.ifBlank { "Swiggy Order Alert" },
+                            payout = "",
+                            distance = "",
+                            rawSummary = body,
+                            stage = stagePair.first,
+                            ctaLabel = stagePair.second
+                        )
+                    )
+                }
             }
 
             else -> {

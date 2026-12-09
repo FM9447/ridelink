@@ -43,8 +43,15 @@ object DisplayRepository {
     private val _callAudioState = MutableStateFlow(RideLinkPacket.CallAudioState(false, false))
     val callAudioState: StateFlow<RideLinkPacket.CallAudioState> = _callAudioState.asStateFlow()
 
+    private val _swiggyOrder = MutableStateFlow<RideLinkPacket.SwiggyOrder?>(null)
+    val swiggyOrder: StateFlow<RideLinkPacket.SwiggyOrder?> = _swiggyOrder.asStateFlow()
+
     fun setBtStatus(connected: Boolean, label: String) {
         _btStatus.value = BtStatus(connected, label)
+    }
+
+    fun dismissSwiggyLocally() {
+        _swiggyOrder.value = null
     }
 
     fun onPacket(packet: RideLinkPacket) {
@@ -66,6 +73,9 @@ object DisplayRepository {
             }
             is RideLinkPacket.AutoAnswerSync -> _autoAnswer.value = packet.enabled
             is RideLinkPacket.CallAudioState -> _callAudioState.value = packet
+            is RideLinkPacket.SwiggyOrder -> {
+                _swiggyOrder.value = if (!packet.active) null else packet
+            }
             is RideLinkPacket.RemoteAction -> Unit
         }
     }

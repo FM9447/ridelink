@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">RideLink</string>
-    <string name="notif_listener_label">RideLink Maps &amp; Call Listener</string>
+    <string name="notif_listener_label">RideLink Maps &amp; Swiggy Listener</string>
+    <string name="acc_service_label">RideLink Swiggy Order Controller</string>
 </resources>

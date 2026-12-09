@@ -287,6 +287,10 @@ class CompanionBtService : Service(), LocationListener {
             RideLinkConstants.ACTION_TOGGLE_SPEAKER -> {
                 sendPacket(this, CallController.toggleSpeaker(this))
             }
+            RideLinkConstants.ACTION_ACCEPT_SWIGGY -> SwiggyActionBridge.triggerAccept(this)
+            RideLinkConstants.ACTION_REJECT_SWIGGY -> SwiggyActionBridge.triggerReject(this)
+            RideLinkConstants.ACTION_SWIGGY_ADVANCE -> SwiggyActionBridge.triggerAdvance(this)
+            RideLinkConstants.ACTION_DISMISS_SWIGGY -> RideLinkPrefs.log("Swiggy card hidden on display")
             RideLinkConstants.ACTION_AUTO_ANSWER_ON -> {
                 RideLinkPrefs.setAutoAnswerEnabled(this, true)
                 sendPacket(this, RideLinkPacket.AutoAnswerSync(true))
