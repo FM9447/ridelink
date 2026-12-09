@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000"
+    android:background="#06060B"
     android:gravity="center"
     android:orientation="vertical"
     android:padding="20dp">
@@ -83,7 +83,7 @@
             android:layout_height="wrap_content"
             android:letterSpacing="0.12"
             android:text="HANDLEBAR UNIT"
-            android:textColor="#A1A1AA"
+            android:textColor="#A78BFA"
             android:textSize="10sp"
             android:textStyle="bold" />
 

@@ -343,7 +343,7 @@ class CompanionActivity : AppCompatActivity() {
                 txtStatusPill.setBackgroundResource(
                     if (connected) R.drawable.btn_box_solid else R.drawable.btn_box_outline
                 )
-                txtStatusPill.setTextColor(if (connected) Color.BLACK else Color.parseColor("#A1A1AA"))
+                txtStatusPill.setTextColor(if (connected) Color.WHITE else Color.parseColor("#B4AED1"))
             }
         }
         uiScope.launch {

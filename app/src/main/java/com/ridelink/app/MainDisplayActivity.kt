@@ -661,10 +661,10 @@ class MainDisplayActivity : AppCompatActivity() {
                 txtAutoAns.text = if (enabled) "AUTO ANS · ON" else "AUTO ANS · OFF"
                 if (enabled) {
                     txtAutoAns.setBackgroundResource(R.drawable.btn_box_solid)
-                    txtAutoAns.setTextColor(Color.BLACK)
+                    txtAutoAns.setTextColor(Color.WHITE)
                 } else {
                     txtAutoAns.setBackgroundResource(R.drawable.btn_box_outline)
-                    txtAutoAns.setTextColor(Color.parseColor("#D4D4D8"))
+                    txtAutoAns.setTextColor(Color.parseColor("#B4AED1"))
                 }
             }
         }
@@ -834,7 +834,7 @@ class MainDisplayActivity : AppCompatActivity() {
     private fun applyToggleStyle(btn: Button, active: Boolean, activeLabel: String, idleLabel: String) {
         btn.text = if (active) activeLabel else idleLabel
         btn.setBackgroundResource(if (active) R.drawable.btn_box_solid else R.drawable.btn_box_outline)
-        btn.setTextColor(if (active) Color.BLACK else Color.WHITE)
+        btn.setTextColor(if (active) Color.WHITE else Color.parseColor("#B4AED1"))
     }
 
     private fun createNavArrowBitmap(): Bitmap {
@@ -937,7 +937,7 @@ class MainDisplayActivity : AppCompatActivity() {
         if (!followGps) {
             btnCenter.text = "RE-CTR"
             btnCenter.setBackgroundResource(R.drawable.btn_box_solid)
-            btnCenter.setTextColor(Color.BLACK)
+            btnCenter.setTextColor(Color.WHITE)
         } else {
             btnCenter.text = if (headingUpMode) "GPS ▲" else "GPS N"
             btnCenter.setBackgroundColor(Color.TRANSPARENT)
