@@ -25,6 +25,10 @@ object RideLinkConstants {
     const val CALL_RINGING = "RINGING"
     const val CALL_OFFHOOK = "OFFHOOK"
     const val CALL_IDLE = "IDLE"
+
+    const val ROUTE_PHONE = "PHONE"
+    const val ROUTE_SPEAKER = "SPEAKER"
+    const val ROUTE_BLUETOOTH = "BLUETOOTH"
 }
 
 data class LatLon(val lat: Double, val lon: Double)
@@ -69,7 +73,8 @@ sealed class RideLinkPacket {
 
     data class CallAudioState(
         val muted: Boolean,
-        val speaker: Boolean
+        val speaker: Boolean,
+        val route: String = RideLinkConstants.ROUTE_PHONE
     ) : RideLinkPacket()
 }
 
@@ -130,6 +135,7 @@ object PacketCodec {
                 obj.put("type", "call_audio")
                 obj.put("muted", packet.muted)
                 obj.put("speaker", packet.speaker)
+                obj.put("route", packet.route)
             }
         }
         return obj.toString()
@@ -188,10 +194,15 @@ object PacketCodec {
                 "auto_ans" -> RideLinkPacket.AutoAnswerSync(
                     enabled = obj.optBoolean("enabled", false)
                 )
-                "call_audio" -> RideLinkPacket.CallAudioState(
-                    muted = obj.optBoolean("muted", false),
-                    speaker = obj.optBoolean("speaker", false)
-                )
+                "call_audio" -> {
+                    val speaker = obj.optBoolean("speaker", false)
+                    val defaultRoute = if (speaker) RideLinkConstants.ROUTE_SPEAKER else RideLinkConstants.ROUTE_PHONE
+                    RideLinkPacket.CallAudioState(
+                        muted = obj.optBoolean("muted", false),
+                        speaker = speaker,
+                        route = obj.optString("route", defaultRoute)
+                    )
+                }
                 else -> null
             }
         } catch (_: Exception) {

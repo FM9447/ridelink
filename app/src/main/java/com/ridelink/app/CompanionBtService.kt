@@ -113,6 +113,11 @@ class CompanionBtService : Service(), LocationListener {
         startClientLoop()
         startGpsSync()
         registerCallStateListener()
+        CallController.registerAudioMonitor(this) { audioState ->
+            if (currentCallState != RideLinkConstants.CALL_IDLE) {
+                sendPacket(this, audioState)
+            }
+        }
     }
 
     private fun startForegroundCompat(text: String) {
@@ -179,6 +184,7 @@ class CompanionBtService : Service(), LocationListener {
         running.set(false)
         stopGpsSync()
         unregisterCallStateListener()
+        CallController.unregisterAudioMonitor(this)
         activeSession?.closeQuietly()
         activeSession = null
         workerThread?.interrupt()
@@ -239,6 +245,7 @@ class CompanionBtService : Service(), LocationListener {
                             val queued = pendingQueue.poll() ?: break
                             session.send(queued)
                         }
+                        syncCurrentCallState(session)
                     } catch (_: Exception) {
                     }
 
@@ -444,6 +451,47 @@ class CompanionBtService : Service(), LocationListener {
                 legacyPhoneListener = null
             }
         } catch (_: Exception) {
+        }
+    }
+
+    private fun syncCurrentCallState(session: BluetoothLineSession) {
+        val notifEvent = RideLinkNotificationListener.findActiveCallEvent(this)
+        if (notifEvent != null) {
+            currentCallState = notifEvent.state
+            session.send(notifEvent)
+            if (notifEvent.state == RideLinkConstants.CALL_OFFHOOK) {
+                session.send(CallController.currentAudioState(this))
+            }
+            return
+        }
+
+        val tmState = if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE)
+            == PackageManager.PERMISSION_GRANTED
+        ) {
+            @Suppress("DEPRECATION")
+            (getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager)?.callState
+                ?: TelephonyManager.CALL_STATE_IDLE
+        } else TelephonyManager.CALL_STATE_IDLE
+
+        val mapped = when (tmState) {
+            TelephonyManager.CALL_STATE_RINGING -> RideLinkConstants.CALL_RINGING
+            TelephonyManager.CALL_STATE_OFFHOOK -> RideLinkConstants.CALL_OFFHOOK
+            else -> RideLinkConstants.CALL_IDLE
+        }
+        currentCallState = mapped
+        if (mapped != RideLinkConstants.CALL_IDLE) {
+            session.send(
+                RideLinkPacket.CallEvent(
+                    state = mapped,
+                    callerName = if (mapped == RideLinkConstants.CALL_RINGING) "Incoming Call" else "Active Call",
+                    callerNumber = ""
+                )
+            )
+            if (mapped == RideLinkConstants.CALL_OFFHOOK) {
+                session.send(CallController.currentAudioState(this))
+            }
+        } else {
+            session.send(RideLinkPacket.CallEvent(RideLinkConstants.CALL_IDLE, "", ""))
         }
     }
 

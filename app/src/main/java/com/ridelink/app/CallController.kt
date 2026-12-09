@@ -4,7 +4,10 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.ActivityOptions
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -15,6 +18,7 @@ import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.ridelink.shared.RideLinkConstants
 import com.ridelink.shared.RideLinkPacket
 
 object CallController {
@@ -199,22 +203,124 @@ object CallController {
     @Suppress("DEPRECATION")
     private fun amIsSpeaker(am: AudioManager): Boolean {
         val commSpeaker = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            am.communicationDevice?.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+            am.communicationDevice?.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER ||
+                am.communicationDevice?.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE
         } else {
             false
         }
         return commSpeaker || am.isSpeakerphoneOn
     }
 
+    @Suppress("DEPRECATION")
+    fun detectAudioRoute(am: AudioManager): String {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            when (am.communicationDevice?.type) {
+                AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+                AudioDeviceInfo.TYPE_BLE_HEADSET,
+                AudioDeviceInfo.TYPE_BLE_SPEAKER,
+                AudioDeviceInfo.TYPE_HEARING_AID -> return RideLinkConstants.ROUTE_BLUETOOTH
+
+                AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
+                AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE -> return RideLinkConstants.ROUTE_SPEAKER
+
+                AudioDeviceInfo.TYPE_BUILTIN_EARPIECE,
+                AudioDeviceInfo.TYPE_WIRED_HEADSET,
+                AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+                AudioDeviceInfo.TYPE_USB_HEADSET,
+                AudioDeviceInfo.TYPE_USB_DEVICE -> {
+                    if (am.isBluetoothScoOn) return RideLinkConstants.ROUTE_BLUETOOTH
+                    if (am.isSpeakerphoneOn) return RideLinkConstants.ROUTE_SPEAKER
+                    return RideLinkConstants.ROUTE_PHONE
+                }
+            }
+        }
+        if (am.isSpeakerphoneOn) return RideLinkConstants.ROUTE_SPEAKER
+        if (am.isBluetoothScoOn) return RideLinkConstants.ROUTE_BLUETOOTH
+        if (notifSpeakerState == true) return RideLinkConstants.ROUTE_SPEAKER
+        return RideLinkConstants.ROUTE_PHONE
+    }
+
+    private var commDeviceListener: Any? = null
+    private var audioStateReceiver: BroadcastReceiver? = null
+
+    fun registerAudioMonitor(context: Context, onChanged: (RideLinkPacket.CallAudioState) -> Unit) {
+        val appCtx = context.applicationContext
+        val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && commDeviceListener == null) {
+            val listener = AudioManager.OnCommunicationDeviceChangedListener {
+                notifSpeakerState = null
+                onChanged(currentAudioState(appCtx))
+            }
+            commDeviceListener = listener
+            try {
+                am.addOnCommunicationDeviceChangedListener(appCtx.mainExecutor, listener)
+            } catch (_: Exception) {
+            }
+        }
+        if (audioStateReceiver == null) {
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(ctx: Context?, intent: Intent?) {
+                    when (intent?.action) {
+                        AudioManager.ACTION_MICROPHONE_MUTE_CHANGED -> {
+                            notifMutedState = null
+                        }
+                        AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED -> {
+                            notifSpeakerState = null
+                        }
+                    }
+                    onChanged(currentAudioState(appCtx))
+                }
+            }
+            audioStateReceiver = receiver
+            val filter = IntentFilter().apply {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    addAction(AudioManager.ACTION_MICROPHONE_MUTE_CHANGED)
+                }
+                addAction(AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED)
+            }
+            ContextCompat.registerReceiver(appCtx, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
+        }
+    }
+
+    fun unregisterAudioMonitor(context: Context) {
+        val appCtx = context.applicationContext
+        val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && am != null) {
+            (commDeviceListener as? AudioManager.OnCommunicationDeviceChangedListener)?.let {
+                try {
+                    am.removeOnCommunicationDeviceChangedListener(it)
+                } catch (_: Exception) {
+                }
+            }
+            commDeviceListener = null
+        }
+        audioStateReceiver?.let {
+            try {
+                appCtx.unregisterReceiver(it)
+            } catch (_: Exception) {
+            }
+            audioStateReceiver = null
+        }
+    }
+
     fun currentAudioState(context: Context): RideLinkPacket.CallAudioState {
         val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
             ?: return RideLinkPacket.CallAudioState(
                 muted = notifMutedState ?: false,
-                speaker = notifSpeakerState ?: false
+                speaker = notifSpeakerState ?: false,
+                route = if (notifSpeakerState == true) RideLinkConstants.ROUTE_SPEAKER else RideLinkConstants.ROUTE_PHONE
             )
+        val liveRoute = detectAudioRoute(am)
+        val effectiveRoute = if (liveRoute == RideLinkConstants.ROUTE_PHONE && notifSpeakerState == true) {
+            RideLinkConstants.ROUTE_SPEAKER
+        } else {
+            liveRoute
+        }
         return RideLinkPacket.CallAudioState(
             muted = notifMutedState ?: am.isMicrophoneMute,
-            speaker = notifSpeakerState ?: amIsSpeaker(am)
+            speaker = effectiveRoute == RideLinkConstants.ROUTE_SPEAKER,
+            route = effectiveRoute
         )
     }
 
