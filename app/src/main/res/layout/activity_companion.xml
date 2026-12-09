@@ -4,12 +4,12 @@
     android:layout_height="match_parent"
     android:background="@color/rl_canvas"
     android:orientation="vertical"
-    android:padding="20dp">
+    android:padding="@dimen/space_lg">
 
     <!-- Top Header Bar -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="@dimen/header_height"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -25,13 +25,13 @@
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnSwitchRole"
             android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:layout_marginEnd="8dp"
+            android:layout_height="@dimen/btn_compact_height"
+            android:layout_marginEnd="@dimen/space_sm"
             android:background="@drawable/btn_box_outline"
             android:fontFamily="sans-serif-medium"
             android:minWidth="0dp"
-            android:minHeight="38dp"
-            android:paddingHorizontal="12dp"
+            android:minHeight="@dimen/btn_compact_height"
+            android:paddingHorizontal="@dimen/space_md"
             android:text="Role"
             android:textAllCaps="false"
             android:textColor="@color/rl_text_secondary"
@@ -39,17 +39,17 @@
 
         <ImageButton
             android:id="@+id/btnOfflineMaps"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginEnd="8dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="@dimen/space_sm"
             android:background="@drawable/btn_box_outline"
             android:contentDescription="Offline maps"
-            android:padding="10dp"
+            android:padding="12dp"
             android:src="@drawable/ic_download" />
 
         <FrameLayout
-            android:layout_width="40dp"
-            android:layout_height="40dp">
+            android:layout_width="44dp"
+            android:layout_height="44dp">
 
             <ImageButton
                 android:id="@+id/btnSettings"
@@ -57,7 +57,7 @@
                 android:layout_height="match_parent"
                 android:background="@drawable/btn_box_outline"
                 android:contentDescription="Settings"
-                android:padding="10dp"
+                android:padding="12dp"
                 android:src="@drawable/ic_settings" />
 
             <View

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Strict 4dp spacing scale -->
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_sm">8dp</dimen>
+    <dimen name="space_md">12dp</dimen>
+    <dimen name="space_lg">16dp</dimen>
+    <dimen name="space_xl">24dp</dimen>
+
+    <!-- Standardized corner radii -->
+    <dimen name="radius_card">16dp</dimen>
+    <dimen name="radius_control">12dp</dimen>
+    <dimen name="radius_hero">28dp</dimen>
+    <dimen name="radius_pill">24dp</dimen>
+
+    <!-- Standardized interactive heights -->
+    <dimen name="touch_min">48dp</dimen>
+    <dimen name="btn_height">48dp</dimen>
+    <dimen name="btn_compact_height">36dp</dimen>
+    <dimen name="header_height">52dp</dimen>
+    <dimen name="dock_height">60dp</dimen>
+</resources>

@@ -24,6 +24,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.Button
@@ -31,9 +32,12 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.ridelink.shared.RideLinkConstants
 import com.ridelink.shared.RideLinkPacket
 import kotlinx.coroutines.CoroutineScope
@@ -70,12 +74,13 @@ class MainDisplayActivity : AppCompatActivity() {
     private var mapStyle: Style? = null
 
     private lateinit var imgManeuverIcon: ImageView
+    private lateinit var navContentGroup: View
+    private lateinit var txtIdleBadge: TextView
     private lateinit var txtDistance: TextView
     private lateinit var txtStreet: TextView
     private lateinit var txtEta: TextView
     private lateinit var viewBtDot: View
     private lateinit var txtBtStatus: TextView
-    private lateinit var txtAutoAns: Button
 
     private lateinit var cardSwiggy: SwipeDismissLayout
     private lateinit var txtSwiggyHeader: TextView
@@ -97,9 +102,10 @@ class MainDisplayActivity : AppCompatActivity() {
     private lateinit var btnCallSpeaker: ImageButton
     private lateinit var btnCallEnd: ImageButton
     private lateinit var btnCenter: ImageButton
+    private lateinit var imgMapMode: ImageView
     private lateinit var txtMapModeLabel: TextView
-    private lateinit var imgNightMode: ImageView
-    private lateinit var txtNightModeLabel: TextView
+    private lateinit var imgAutoAns: ImageView
+    private lateinit var txtAutoAnsLabel: TextView
 
     private var callStartMs = 0L
     private val timerHandler = Handler(Looper.getMainLooper())
@@ -326,23 +332,32 @@ class MainDisplayActivity : AppCompatActivity() {
     }
 
     private fun bindViews() {
+        val root = findViewById<View>(R.id.rootMainContainer)
+        val hudCard = findViewById<View>(R.id.hudCard)
+        val bottomStack = findViewById<View>(R.id.bottomStack)
+        val baseMarginPx = resources.getDimensionPixelSize(R.dimen.space_md)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val sys = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            (hudCard.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                lp.topMargin = sys.top + baseMarginPx
+                hudCard.layoutParams = lp
+            }
+            (bottomStack.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                lp.bottomMargin = sys.bottom + baseMarginPx
+                bottomStack.layoutParams = lp
+            }
+            insets
+        }
+
         mapView = findViewById(R.id.mapView)
+        navContentGroup = findViewById(R.id.navContentGroup)
+        txtIdleBadge = findViewById(R.id.txtIdleBadge)
         imgManeuverIcon = findViewById(R.id.imgManeuverIcon)
         txtDistance = findViewById(R.id.txtDistance)
         txtStreet = findViewById(R.id.txtStreet)
         txtEta = findViewById(R.id.txtEta)
         viewBtDot = findViewById(R.id.viewBtDot)
         txtBtStatus = findViewById(R.id.txtBtStatus)
-        txtAutoAns = findViewById(R.id.txtAutoAns)
-
-        txtAutoAns.setOnClickListener {
-            val next = !DisplayRepository.autoAnswer.value
-            DisplayBtServerService.sendRemoteAction(
-                this,
-                if (next) RideLinkConstants.ACTION_AUTO_ANSWER_ON
-                else RideLinkConstants.ACTION_AUTO_ANSWER_OFF
-            )
-        }
 
         cardSwiggy = findViewById(R.id.cardSwiggy)
         txtSwiggyHeader = findViewById(R.id.txtSwiggyHeader)
@@ -413,29 +428,34 @@ class MainDisplayActivity : AppCompatActivity() {
             }
         }
 
+        imgMapMode = findViewById(R.id.imgMapMode)
         txtMapModeLabel = findViewById(R.id.txtMapModeLabel)
         findViewById<View>(R.id.btnDarkMap).setOnClickListener {
             satelliteMode = !satelliteMode
             txtMapModeLabel.text = if (satelliteMode) "Satellite" else "Street"
+            imgMapMode.setColorFilter(
+                Color.parseColor(if (satelliteMode) "#5C6BF2" else "#F2F4F8")
+            )
             applyTileMode()
+        }
+
+        imgAutoAns = findViewById(R.id.imgAutoAns)
+        txtAutoAnsLabel = findViewById(R.id.txtAutoAnsLabel)
+        findViewById<View>(R.id.btnAutoAns).setOnClickListener {
+            val next = !DisplayRepository.autoAnswer.value
+            DisplayBtServerService.sendRemoteAction(
+                this,
+                if (next) RideLinkConstants.ACTION_AUTO_ANSWER_ON
+                else RideLinkConstants.ACTION_AUTO_ANSWER_OFF
+            )
         }
 
         findViewById<View>(R.id.btnOfflineMaps).setOnClickListener {
             startActivity(Intent(this, OfflineMapsActivity::class.java))
         }
 
-        imgNightMode = findViewById(R.id.imgNightMode)
-        txtNightModeLabel = findViewById(R.id.txtNightModeLabel)
-        findViewById<View>(R.id.btnNightMode).setOnClickListener {
-            darkMap = !darkMap
-            val tint = if (darkMap) Color.parseColor("#5C6BF2") else Color.parseColor("#8E95A5")
-            imgNightMode.setColorFilter(tint)
-            txtNightModeLabel.setTextColor(if (darkMap) Color.parseColor("#F2F4F8") else Color.parseColor("#8E95A5"))
-            applyMapColorFilter()
-        }
-
-        findViewById<View>(R.id.btnSwitchRole).setOnClickListener {
-            RoleSelectorActivity.openForRoleSwitch(this)
+        findViewById<View>(R.id.btnMoreOptions).setOnClickListener {
+            showMoreOptionsMenu()
         }
 
         btnAnswer.setOnClickListener {
@@ -673,20 +693,20 @@ class MainDisplayActivity : AppCompatActivity() {
 
         uiScope.launch {
             DisplayRepository.autoAnswer.collectLatest { enabled ->
-                txtAutoAns.text = if (enabled) "Auto-answer on" else "Auto-answer off"
-                if (enabled) {
-                    txtAutoAns.setBackgroundResource(R.drawable.btn_box_accent)
-                    txtAutoAns.setTextColor(Color.WHITE)
-                } else {
-                    txtAutoAns.setBackgroundResource(R.drawable.bg_pill_chip)
-                    txtAutoAns.setTextColor(Color.parseColor("#8E95A5"))
-                }
+                imgAutoAns.setColorFilter(
+                    Color.parseColor(if (enabled) "#5C6BF2" else "#8E95A5")
+                )
+                txtAutoAnsLabel.setTextColor(
+                    Color.parseColor(if (enabled) "#F2F4F8" else "#8E95A5")
+                )
             }
         }
 
         uiScope.launch {
             DisplayRepository.navUpdate.collectLatest { nav ->
-                txtDistance.text = nav.distance.ifBlank { if (nav.active) "--" else "Standby" }
+                val showTurn = nav.active || navModeActive
+                updateHudMode(showTurn)
+                txtDistance.text = nav.distance.ifBlank { "--" }
                 txtStreet.text = nav.street.removeSuffix(" (Offline road)").ifBlank { "Navigating..." }
                 updateEtaBadge(nav.eta)
                 imgManeuverIcon.setImageResource(maneuverIconRes(nav.maneuver))
@@ -696,6 +716,7 @@ class MainDisplayActivity : AppCompatActivity() {
         uiScope.launch {
             DisplayRepository.routePolyline.collectLatest { route ->
                 if (route != null && route.points.isNotEmpty()) {
+                    updateHudMode(true)
                     drawRoute(route)
                 }
             }
@@ -832,6 +853,28 @@ class MainDisplayActivity : AppCompatActivity() {
                 500
             )
         }
+    }
+
+    private fun updateHudMode(navigating: Boolean) {
+        navContentGroup.visibility = if (navigating) View.VISIBLE else View.GONE
+        txtIdleBadge.visibility = if (navigating) View.GONE else View.VISIBLE
+    }
+
+    private fun showMoreOptionsMenu() {
+        val nightLabel = if (darkMap) "Night map dim: On" else "Night map dim: Off"
+        val items = arrayOf(nightLabel, "Switch device role")
+        AlertDialog.Builder(this)
+            .setTitle("Display options")
+            .setItems(items) { _, idx ->
+                when (idx) {
+                    0 -> {
+                        darkMap = !darkMap
+                        applyMapColorFilter()
+                    }
+                    1 -> RoleSelectorActivity.openForRoleSwitch(this)
+                }
+            }
+            .show()
     }
 
     private fun startCallTimer() {
