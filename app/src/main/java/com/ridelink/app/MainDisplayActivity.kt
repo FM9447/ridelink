@@ -332,12 +332,14 @@ class MainDisplayActivity : AppCompatActivity() {
         val root = findViewById<View>(R.id.rootMainContainer)
         val topStack = findViewById<View>(R.id.topStack)
         val bottomStack = findViewById<View>(R.id.bottomStack)
-        val baseMarginPx = resources.getDimensionPixelSize(R.dimen.space_md)
+        val bottomEdgePx = resources.getDimensionPixelSize(R.dimen.space_xs)
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val sys = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            topStack.setPadding(0, sys.top, 0, 0)
+            val cutoutTop = insets.getInsets(WindowInsetsCompat.Type.displayCutout()).top
+            topStack.setPadding(0, maxOf(sys.top, cutoutTop), 0, 0)
             (bottomStack.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
-                lp.bottomMargin = sys.bottom + baseMarginPx
+                // Immersive sticky hides the system nav bar, so keep the dock tight to the bottom edge
+                lp.bottomMargin = bottomEdgePx
                 bottomStack.layoutParams = lp
             }
             insets
