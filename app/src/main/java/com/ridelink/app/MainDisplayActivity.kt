@@ -3,7 +3,6 @@ package com.ridelink.app
 import android.Manifest
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
-import android.app.Dialog
 import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import android.content.Intent
@@ -15,7 +14,6 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
-import android.graphics.drawable.ColorDrawable
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -25,10 +23,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.view.Window
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.Button
@@ -106,6 +102,10 @@ class MainDisplayActivity : AppCompatActivity() {
     private lateinit var txtMapModeLabel: TextView
     private lateinit var imgAutoAns: ImageView
     private lateinit var txtAutoAnsLabel: TextView
+    private lateinit var cardMoreOptions: View
+    private lateinit var txtOptNightState: TextView
+    private lateinit var imgMoreOptions: ImageView
+    private lateinit var txtMoreOptionsLabel: TextView
 
     private var callStartMs = 0L
     private val timerHandler = Handler(Looper.getMainLooper())
@@ -447,12 +447,33 @@ class MainDisplayActivity : AppCompatActivity() {
         }
 
         findViewById<View>(R.id.btnOfflineMaps).setOnClickListener {
+            cardMoreOptions.visibility = View.GONE
+            updateMoreButtonStyle()
             startActivity(Intent(this, OfflineMapsActivity::class.java))
         }
+
+        cardMoreOptions = findViewById(R.id.cardMoreOptions)
+        txtOptNightState = findViewById(R.id.txtOptNightState)
+        imgMoreOptions = findViewById(R.id.imgMoreOptions)
+        txtMoreOptionsLabel = findViewById(R.id.txtMoreOptionsLabel)
 
         findViewById<View>(R.id.btnMoreOptions).setOnClickListener {
             showMoreOptionsMenu()
         }
+        findViewById<View>(R.id.optNightDim).setOnClickListener {
+            darkMap = !darkMap
+            applyMapColorFilter()
+            updateMoreNightUi()
+            cardMoreOptions.visibility = View.GONE
+            updateMoreButtonStyle()
+        }
+        findViewById<View>(R.id.optSwitchRole).setOnClickListener {
+            cardMoreOptions.visibility = View.GONE
+            updateMoreButtonStyle()
+            RoleSelectorActivity.openForRoleSwitch(this)
+        }
+        updateMoreNightUi()
+        updateMoreButtonStyle()
 
         btnAnswer.setOnClickListener {
             DisplayBtServerService.sendRemoteAction(this, RideLinkConstants.ACTION_ANSWER_CALL)
@@ -542,6 +563,16 @@ class MainDisplayActivity : AppCompatActivity() {
                 override fun onScale(detector: StandardScaleGestureDetector) = Unit
                 override fun onScaleEnd(detector: StandardScaleGestureDetector) = Unit
             })
+
+            map.addOnMapClickListener {
+                if (cardMoreOptions.visibility == View.VISIBLE) {
+                    cardMoreOptions.visibility = View.GONE
+                    updateMoreButtonStyle()
+                    true
+                } else {
+                    false
+                }
+            }
 
             val savedLast = RideLinkPrefs.getLastGps(this)
             val initialPt = savedLast?.let { LatLng(it.first, it.second) } ?: LatLng(20.5937, 78.9629)
@@ -747,8 +778,31 @@ class MainDisplayActivity : AppCompatActivity() {
 
         uiScope.launch {
             DisplayRepository.callAudioState.collectLatest { audio ->
+                btnCallMute.setImageResource(
+                    if (audio.muted) R.drawable.ic_mic_off else R.drawable.ic_mic
+                )
+                btnCallMute.contentDescription =
+                    if (audio.muted) "Unmute microphone" else "Mute microphone"
                 applyToggleStyle(btnCallMute, audio.muted)
-                applyToggleStyle(btnCallSpeaker, audio.speaker)
+
+                val route = audio.route
+                when (route) {
+                    RideLinkConstants.ROUTE_BLUETOOTH -> {
+                        btnCallSpeaker.setImageResource(R.drawable.ic_bluetooth)
+                        btnCallSpeaker.contentDescription = "Audio via Bluetooth"
+                        applyToggleStyle(btnCallSpeaker, true)
+                    }
+                    RideLinkConstants.ROUTE_SPEAKER -> {
+                        btnCallSpeaker.setImageResource(R.drawable.ic_volume)
+                        btnCallSpeaker.contentDescription = "Audio via Speaker"
+                        applyToggleStyle(btnCallSpeaker, true)
+                    }
+                    else -> {
+                        btnCallSpeaker.setImageResource(R.drawable.ic_phone)
+                        btnCallSpeaker.contentDescription = "Audio via Phone"
+                        applyToggleStyle(btnCallSpeaker, false)
+                    }
+                }
             }
         }
         uiScope.launch {
@@ -840,42 +894,25 @@ class MainDisplayActivity : AppCompatActivity() {
     }
 
     private fun showMoreOptionsMenu() {
-        val dialog = Dialog(this)
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        dialog.setContentView(R.layout.dialog_display_options)
-        dialog.setCanceledOnTouchOutside(true)
+        val nextVisible = cardMoreOptions.visibility != View.VISIBLE
+        if (nextVisible) {
+            updateMoreNightUi()
+        }
+        cardMoreOptions.visibility = if (nextVisible) View.VISIBLE else View.GONE
+        updateMoreButtonStyle()
+    }
 
-        dialog.window?.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            setGravity(Gravity.BOTTOM)
-            val horizMargin = resources.getDimensionPixelSize(R.dimen.space_lg) * 2
-            val screenW = resources.displayMetrics.widthPixels
-            setLayout((screenW - horizMargin).coerceAtLeast(280), ViewGroup.LayoutParams.WRAP_CONTENT)
-            attributes = attributes.apply {
-                y = resources.getDimensionPixelSize(R.dimen.dock_height) +
-                    resources.getDimensionPixelSize(R.dimen.space_md)
-            }
-        }
+    private fun updateMoreNightUi() {
+        txtOptNightState.text = if (darkMap) "On" else "Off"
+        txtOptNightState.setTextColor(
+            Color.parseColor(if (darkMap) "#5C6BF2" else "#8E95A5")
+        )
+    }
 
-        val txtNightState = dialog.findViewById<TextView>(R.id.txtOptNightState)
-        fun refreshNightLabel() {
-            txtNightState.text = if (darkMap) "On" else "Off"
-            txtNightState.setTextColor(
-                Color.parseColor(if (darkMap) "#5C6BF2" else "#8E95A5")
-            )
-        }
-        refreshNightLabel()
-
-        dialog.findViewById<View>(R.id.optNightDim).setOnClickListener {
-            darkMap = !darkMap
-            applyMapColorFilter()
-            dialog.dismiss()
-        }
-        dialog.findViewById<View>(R.id.optSwitchRole).setOnClickListener {
-            dialog.dismiss()
-            RoleSelectorActivity.openForRoleSwitch(this)
-        }
-        dialog.show()
+    private fun updateMoreButtonStyle() {
+        val open = ::cardMoreOptions.isInitialized && cardMoreOptions.visibility == View.VISIBLE
+        imgMoreOptions.setColorFilter(Color.parseColor(if (open) "#5C6BF2" else "#8E95A5"))
+        txtMoreOptionsLabel.setTextColor(Color.parseColor(if (open) "#F2F4F8" else "#8E95A5"))
     }
 
     private fun startCallTimer() {

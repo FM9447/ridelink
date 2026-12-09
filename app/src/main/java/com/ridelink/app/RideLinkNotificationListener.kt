@@ -41,6 +41,56 @@ class RideLinkNotificationListener : NotificationListenerService() {
         fun findPendingSpeakerIntent(): PendingIntent? =
             findCallIntent { it.speakerIntent }
 
+        fun findActiveCallEvent(context: Context): RideLinkPacket.CallEvent? {
+            val svc = instance ?: return null
+            val active = try {
+                svc.activeNotifications
+            } catch (_: Exception) {
+                null
+            } ?: return null
+
+            for (sbn in active) {
+                val notif = sbn.notification ?: continue
+                if (notif.category != Notification.CATEGORY_CALL) continue
+                val ex = notif.extras ?: continue
+                val title = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
+                if (title.isBlank()) continue
+                val actions = extractCallActions(notif)
+                val isGroupSummary = (notif.flags and Notification.FLAG_GROUP_SUMMARY) != 0
+                if (isGroupSummary && actions.answerIntent == null && actions.endIntent == null) continue
+
+                if (actions.answerIntent != null) CallController.pendingAnswerIntent = actions.answerIntent
+                if (actions.endIntent != null) CallController.pendingEndIntent = actions.endIntent
+                if (actions.muteIntent != null) {
+                    CallController.pendingMuteIntent = actions.muteIntent
+                    CallController.notifMutedState = actions.isMuted
+                }
+                if (actions.speakerIntent != null) {
+                    CallController.pendingSpeakerIntent = actions.speakerIntent
+                    CallController.notifSpeakerState = actions.isSpeaker
+                }
+
+                val text = ex.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
+                val tmOffhook = if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE)
+                    == PackageManager.PERMISSION_GRANTED
+                ) {
+                    @Suppress("DEPRECATION")
+                    (context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager)?.callState ==
+                        TelephonyManager.CALL_STATE_OFFHOOK
+                } else false
+
+                val isOngoing = (notif.flags and Notification.FLAG_ONGOING_EVENT) != 0
+                val isOffhook = tmOffhook || (actions.answerIntent == null && (isOngoing || actions.hasActiveAction))
+                val state = if (isOffhook) RideLinkConstants.CALL_OFFHOOK else RideLinkConstants.CALL_RINGING
+                return RideLinkPacket.CallEvent(
+                    state = state,
+                    callerName = title,
+                    callerNumber = text
+                )
+            }
+            return null
+        }
+
         private fun findCallIntent(selector: (CallActions) -> PendingIntent?): PendingIntent? {
             val svc = instance ?: return null
             val active = try {
@@ -151,6 +201,15 @@ class RideLinkNotificationListener : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         instance = this
+        if (RideLinkPrefs.getRole(this) == RideLinkPrefs.ROLE_COMPANION) {
+            findActiveCallEvent(this)?.let { ev ->
+                CompanionBtService.currentCallState = ev.state
+                CompanionBtService.sendPacket(this, ev)
+                if (ev.state == RideLinkConstants.CALL_OFFHOOK) {
+                    CompanionBtService.sendPacket(this, CallController.currentAudioState(this))
+                }
+            }
+        }
     }
 
     override fun onDestroy() {
