@@ -2,23 +2,119 @@ package com.ridelink.app
 
 import android.Manifest
 import android.app.Notification
+import android.app.PendingIntent
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
 import com.ridelink.shared.RideLinkConstants
 import com.ridelink.shared.RideLinkPacket
+import java.util.concurrent.ConcurrentHashMap
 
 class RideLinkNotificationListener : NotificationListenerService() {
 
     companion object {
         private const val PKG_GOOGLE_MAPS = "com.google.android.apps.maps"
+
+        @Volatile
+        var instance: RideLinkNotificationListener? = null
+
+        fun findPendingAnswerIntent(): PendingIntent? =
+            findCallIntent { it.answerIntent }
+
+        fun findPendingEndIntent(): PendingIntent? =
+            findCallIntent { it.endIntent }
+
+        private fun findCallIntent(selector: (CallActions) -> PendingIntent?): PendingIntent? {
+            val svc = instance ?: return null
+            val active = try {
+                svc.activeNotifications
+            } catch (_: Exception) {
+                null
+            } ?: return null
+            for (sbn in active) {
+                val notif = sbn.notification ?: continue
+                if (notif.category == Notification.CATEGORY_CALL) {
+                    val found = selector(extractCallActions(notif))
+                    if (found != null) return found
+                }
+            }
+            return null
+        }
+
+        private data class CallActions(
+            val answerIntent: PendingIntent?,
+            val endIntent: PendingIntent?,
+            val hasActiveAction: Boolean
+        )
+
+        @Suppress("DEPRECATION")
+        private fun getPendingIntentExtra(notif: Notification, key: String): PendingIntent? {
+            val ex = notif.extras ?: return null
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ex.getParcelable(key, PendingIntent::class.java)
+            } else {
+                ex.getParcelable(key)
+            }
+        }
+
+        private fun extractCallActions(notif: Notification): CallActions {
+            var answerIntent: PendingIntent? = null
+            var endIntent: PendingIntent? = null
+            var hasActiveAction = false
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                getPendingIntentExtra(notif, Notification.EXTRA_ANSWER_INTENT)?.let {
+                    answerIntent = it
+                }
+                getPendingIntentExtra(notif, Notification.EXTRA_DECLINE_INTENT)?.let {
+                    endIntent = it
+                }
+                getPendingIntentExtra(notif, Notification.EXTRA_HANG_UP_INTENT)?.let {
+                    endIntent = it
+                    hasActiveAction = true
+                }
+            }
+
+            notif.actions?.forEach { action ->
+                val label = action.title?.toString()?.lowercase().orEmpty()
+                when {
+                    "answer" in label || "accept" in label || "pick" in label || "join" in label -> {
+                        if (answerIntent == null) answerIntent = action.actionIntent
+                    }
+                    "decline" in label || "hang" in label || "end" in label || "reject" in label -> {
+                        if (endIntent == null) endIntent = action.actionIntent
+                        if ("hang" in label || "end" in label) {
+                            hasActiveAction = true
+                        }
+                    }
+                    "mute" in label || "speaker" in label || "hold" in label -> {
+                        hasActiveAction = true
+                    }
+                }
+            }
+            return CallActions(answerIntent, endIntent, hasActiveAction)
+        }
+    }
+
+    private val ringingCallPackages = ConcurrentHashMap.newKeySet<String>()
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        instance = this
+    }
+
+    override fun onDestroy() {
+        if (instance === this) instance = null
+        super.onDestroy()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null) return
+        instance = this
         if (RideLinkPrefs.getRole(this) != RideLinkPrefs.ROLE_COMPANION) return
         val pkg = sbn.packageName ?: return
         val notif = sbn.notification ?: return
@@ -48,40 +144,44 @@ class RideLinkNotificationListener : NotificationListenerService() {
 
             else -> {
                 if (notif.category == Notification.CATEGORY_CALL && title.isNotBlank()) {
-                    var hasAnswerAction = false
-                    var hasActiveAction = false
-                    notif.actions?.forEach { action ->
-                        val label = action.title?.toString()?.lowercase().orEmpty()
-                        if (label.contains("answer") || label.contains("accept")) {
-                            hasAnswerAction = true
-                            CallController.pendingAnswerIntent = action.actionIntent
-                        } else if (label.contains("decline") || label.contains("hang") || label.contains("end") || label.contains("reject")) {
-                            CallController.pendingEndIntent = action.actionIntent
-                            if (label.contains("hang") || label.contains("end")) {
-                                hasActiveAction = true
-                            }
-                        } else if (label.contains("mute") || label.contains("speaker") || label.contains("hold")) {
-                            hasActiveAction = true
-                        }
+                    val actions = extractCallActions(notif)
+                    val hasAnswerAction = actions.answerIntent != null
+                    if (actions.answerIntent != null) {
+                        CallController.pendingAnswerIntent = actions.answerIntent
+                        ringingCallPackages.add(pkg)
+                    }
+                    if (actions.endIntent != null) {
+                        CallController.pendingEndIntent = actions.endIntent
                     }
 
-                    val tmOffhook = if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE)
+                    val isGroupSummary = (notif.flags and Notification.FLAG_GROUP_SUMMARY) != 0
+                    if (isGroupSummary && !hasAnswerAction && actions.endIntent == null) {
+                        return
+                    }
+
+                    val tmState = if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE)
                         == PackageManager.PERMISSION_GRANTED
                     ) {
                         @Suppress("DEPRECATION")
-                        (getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager)?.callState == TelephonyManager.CALL_STATE_OFFHOOK
-                    } else false
+                        (getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager)?.callState
+                            ?: TelephonyManager.CALL_STATE_IDLE
+                    } else TelephonyManager.CALL_STATE_IDLE
 
+                    val tmOffhook = tmState == TelephonyManager.CALL_STATE_OFFHOOK
                     val lowerText = text.lowercase()
-                    val notifLooksActive = !hasAnswerAction &&
-                        ((notif.flags and Notification.FLAG_ONGOING_EVENT) != 0) &&
-                        (hasActiveAction || "ongoing" in lowerText || "in call" in lowerText || "dialing" in lowerText)
+                    val isOngoing = (notif.flags and Notification.FLAG_ONGOING_EVENT) != 0
+                    val wasRingingNowNoAnswer = !hasAnswerAction && ringingCallPackages.remove(pkg) &&
+                        (isOngoing || actions.endIntent != null)
+                    val notifLooksActive = !hasAnswerAction && isOngoing &&
+                        (actions.hasActiveAction || "ongoing" in lowerText || "in call" in lowerText || "dialing" in lowerText)
 
                     val isOffhook = tmOffhook ||
-                        CompanionBtService.currentCallState == RideLinkConstants.CALL_OFFHOOK ||
-                        notifLooksActive
+                        wasRingingNowNoAnswer ||
+                        notifLooksActive ||
+                        (CompanionBtService.currentCallState == RideLinkConstants.CALL_OFFHOOK && !hasAnswerAction)
 
                     if (isOffhook) {
+                        CompanionBtService.currentCallState = RideLinkConstants.CALL_OFFHOOK
                         CallController.cancelAutoAnswer()
                         CompanionBtService.sendPacket(
                             this,
@@ -92,6 +192,7 @@ class RideLinkNotificationListener : NotificationListenerService() {
                             )
                         )
                     } else {
+                        CompanionBtService.currentCallState = RideLinkConstants.CALL_RINGING
                         CompanionBtService.sendPacket(
                             this,
                             RideLinkPacket.CallEvent(
@@ -111,7 +212,38 @@ class RideLinkNotificationListener : NotificationListenerService() {
         if (sbn == null) return
         if (RideLinkPrefs.getRole(this) != RideLinkPrefs.ROLE_COMPANION) return
         if (sbn.notification?.category == Notification.CATEGORY_CALL) {
-            CallController.clearPendingIntents()
+            ringingCallPackages.remove(sbn.packageName)
+            val remainingCall = try {
+                activeNotifications?.firstOrNull { other ->
+                    other.key != sbn.key &&
+                        other.notification?.category == Notification.CATEGORY_CALL &&
+                        ((other.notification.flags and Notification.FLAG_GROUP_SUMMARY) == 0 ||
+                            !other.notification.actions.isNullOrEmpty())
+                }
+            } catch (_: Exception) {
+                null
+            }
+            if (remainingCall == null) {
+                CallController.clearPendingIntents()
+                val tmIdle = if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE)
+                    == PackageManager.PERMISSION_GRANTED
+                ) {
+                    @Suppress("DEPRECATION")
+                    (getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager)?.callState ==
+                        TelephonyManager.CALL_STATE_IDLE
+                } else true
+                if (tmIdle && CompanionBtService.currentCallState != RideLinkConstants.CALL_IDLE) {
+                    CompanionBtService.currentCallState = RideLinkConstants.CALL_IDLE
+                    CompanionBtService.sendPacket(
+                        this,
+                        RideLinkPacket.CallEvent(
+                            state = RideLinkConstants.CALL_IDLE,
+                            callerName = "",
+                            callerNumber = ""
+                        )
+                    )
+                }
+            }
         }
         if (sbn.packageName == PKG_GOOGLE_MAPS) {
             CompanionBtService.sendPacket(

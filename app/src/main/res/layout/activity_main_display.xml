@@ -100,21 +100,18 @@
                 android:src="@drawable/ic_arrow_up" />
         </LinearLayout>
 
-        <!-- Detached Controls directly below the direction bar -->
-        <LinearLayout
-            android:layout_width="wrap_content"
+        <!-- Detached Controls directly below the direction bar: Call Control Left | Zoom Controls Right -->
+        <FrameLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:layout_marginTop="@dimen/space_sm"
-            android:layout_marginEnd="@dimen/space_lg"
-            android:gravity="top|end"
-            android:orientation="horizontal">
+            android:layout_marginHorizontal="@dimen/space_lg"
+            android:layout_marginTop="@dimen/space_sm">
 
             <LinearLayout
                 android:id="@+id/panelActiveCall"
                 android:layout_width="60dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/space_sm"
+                android:layout_gravity="top|start"
                 android:background="@drawable/bg_box_active"
                 android:elevation="10dp"
                 android:gravity="center_horizontal"
@@ -169,6 +166,7 @@
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
                 android:orientation="vertical">
 
                 <ImageButton
@@ -203,7 +201,7 @@
                     android:padding="12dp"
                     android:src="@drawable/ic_navigation" />
             </LinearLayout>
-        </LinearLayout>
+        </FrameLayout>
     </LinearLayout>
 
     <!-- Bottom Floating Stack: Popups above Slim 4-Icon Dock -->
@@ -213,7 +211,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:layout_marginHorizontal="@dimen/space_lg"
-        android:layout_marginBottom="@dimen/space_lg"
+        android:layout_marginBottom="6dp"
         android:orientation="vertical">
 
         <!-- Incoming Call Card -->
