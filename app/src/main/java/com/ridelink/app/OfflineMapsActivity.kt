@@ -206,7 +206,7 @@ class OfflineMapsActivity : AppCompatActivity() {
         tabs.forEachIndexed { idx, btn ->
             val active = idx == index
             btn.setBackgroundResource(if (active) R.drawable.btn_box_solid else android.R.color.transparent)
-            btn.setTextColor(if (active) Color.BLACK else Color.WHITE)
+            btn.setTextColor(if (active) Color.WHITE else Color.parseColor("#B4AED1"))
         }
     }
 
@@ -214,7 +214,7 @@ class OfflineMapsActivity : AppCompatActivity() {
         radButtons.forEach { (km, btn) ->
             val active = km == radiusKm
             btn.setBackgroundResource(if (active) R.drawable.btn_box_solid else R.drawable.btn_box_outline)
-            btn.setTextColor(if (active) Color.BLACK else Color.WHITE)
+            btn.setTextColor(if (active) Color.WHITE else Color.parseColor("#B4AED1"))
         }
     }
 
@@ -222,7 +222,7 @@ class OfflineMapsActivity : AppCompatActivity() {
         layerButtons.forEach { (kind, btn) ->
             val active = kind == tileKind
             btn.setBackgroundResource(if (active) R.drawable.btn_box_solid else R.drawable.btn_box_outline)
-            btn.setTextColor(if (active) Color.BLACK else Color.WHITE)
+            btn.setTextColor(if (active) Color.WHITE else Color.parseColor("#B4AED1"))
         }
     }
 
