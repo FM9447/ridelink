@@ -1,9 +1,14 @@
 <resources>
     <style name="Theme.RideLink" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
-        <item name="android:colorBackground">@android:color/black</item>
-        <item name="android:statusBarColor">@android:color/black</item>
-        <item name="android:navigationBarColor">@android:color/black</item>
+        <item name="colorPrimary">@color/rl_accent</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">@color/rl_accent</item>
+        <item name="colorControlActivated">@color/rl_accent</item>
+        <item name="colorSurface">@color/rl_surface</item>
+        <item name="android:windowBackground">@color/rl_canvas</item>
+        <item name="android:colorBackground">@color/rl_canvas</item>
+        <item name="android:statusBarColor">@color/rl_canvas</item>
+        <item name="android:navigationBarColor">@color/rl_canvas</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
     </style>

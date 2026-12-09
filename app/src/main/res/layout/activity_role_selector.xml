@@ -2,116 +2,170 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#06060B"
+    android:background="@color/rl_canvas"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="20dp">
+    android:padding="24dp">
+
+    <ImageView
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:background="@drawable/bg_icon_box"
+        android:contentDescription="@string/app_name"
+        android:padding="14dp"
+        android:src="@drawable/ic_navigation"
+        android:tint="@color/rl_accent" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:letterSpacing="0.22"
-        android:text="RIDELINK"
-        android:textColor="#FFFFFF"
-        android:textSize="26sp"
-        android:textStyle="bold" />
+        android:layout_marginTop="16dp"
+        android:fontFamily="sans-serif-medium"
+        android:text="RideLink"
+        android:textColor="@color/rl_text_primary"
+        android:textSize="26sp" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:gravity="center"
-        android:letterSpacing="0.06"
-        android:text="SELECT THIS DEVICE ROLE"
-        android:textColor="#A1A1AA"
-        android:textSize="11sp"
-        android:textStyle="bold" />
+        android:text="Choose how this device will be used"
+        android:textColor="@color/rl_text_secondary"
+        android:textSize="14sp" />
 
     <!-- Role 1: Pocket Phone (Companion) -->
     <LinearLayout
         android:id="@+id/cardRoleCompanion"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="28dp"
+        android:layout_marginTop="32dp"
         android:background="@drawable/bg_box"
         android:clickable="true"
         android:focusable="true"
-        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:padding="18dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:letterSpacing="0.12"
-            android:text="POCKET PHONE"
-            android:textColor="#A1A1AA"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+        <ImageView
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_icon_box"
+            android:contentDescription="Companion phone"
+            android:padding="11dp"
+            android:src="@drawable/ic_phone"
+            android:tint="@color/rl_text_primary" />
 
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="COMPANION"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:layout_marginHorizontal="14dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="Sends high-accuracy GPS, Google Maps links, routes, and call state over Bluetooth to your handlebar display."
-            android:textColor="#D4D4D8"
-            android:textSize="13sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Pocket phone"
+                android:textColor="@color/rl_text_secondary"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="Companion"
+                android:textColor="@color/rl_text_primary"
+                android:textSize="17sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:lineSpacingMultiplier="1.25"
+                android:text="Streams GPS, shared routes, and call state over Bluetooth."
+                android:textColor="@color/rl_text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="Select"
+            android:src="@drawable/ic_chevron_right" />
     </LinearLayout>
 
-    <!-- Role 2: Handlebar Display (Main) -->
+    <!-- Role 2: Handlebar Unit (Main Display) -->
     <LinearLayout
         android:id="@+id/cardRoleMain"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="12dp"
         android:background="@drawable/bg_box_active"
         android:clickable="true"
         android:focusable="true"
-        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:padding="18dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:letterSpacing="0.12"
-            android:text="HANDLEBAR UNIT"
-            android:textColor="#A78BFA"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+        <ImageView
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_squircle_accent"
+            android:contentDescription="Main display"
+            android:padding="11dp"
+            android:src="@drawable/ic_navigation"
+            android:tint="#FFFFFF" />
 
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="MAIN DISPLAY"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:layout_marginHorizontal="14dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="Full-screen 45° 3D navigation map, turn HUD, incoming call overlay, and offline map downloads."
-            android:textColor="#D4D4D8"
-            android:textSize="13sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:text="Handlebar unit"
+                android:textColor="@color/rl_accent"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="Main display"
+                android:textColor="@color/rl_text_primary"
+                android:textSize="17sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:lineSpacingMultiplier="1.25"
+                android:text="45° 3D map, turn banner, call HUD, and offline region manager."
+                android:textColor="@color/rl_text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="Select"
+            android:src="@drawable/ic_chevron_right" />
     </LinearLayout>
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="22dp"
+        android:layout_marginTop="24dp"
         android:gravity="center"
-        android:text="You can switch roles anytime from the bottom bar or settings."
-        android:textColor="#71717A"
-        android:textSize="11sp" />
+        android:text="You can switch roles anytime from the bottom bar."
+        android:textColor="@color/rl_text_muted"
+        android:textSize="12sp" />
 
 </LinearLayout>

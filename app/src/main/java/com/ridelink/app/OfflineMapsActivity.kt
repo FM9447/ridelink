@@ -206,7 +206,7 @@ class OfflineMapsActivity : AppCompatActivity() {
         tabs.forEachIndexed { idx, btn ->
             val active = idx == index
             btn.setBackgroundResource(if (active) R.drawable.btn_box_solid else android.R.color.transparent)
-            btn.setTextColor(if (active) Color.WHITE else Color.parseColor("#B4AED1"))
+            btn.setTextColor(Color.parseColor(if (active) "#0B0C10" else "#8E95A5"))
         }
     }
 
@@ -214,7 +214,7 @@ class OfflineMapsActivity : AppCompatActivity() {
         radButtons.forEach { (km, btn) ->
             val active = km == radiusKm
             btn.setBackgroundResource(if (active) R.drawable.btn_box_solid else R.drawable.btn_box_outline)
-            btn.setTextColor(if (active) Color.WHITE else Color.parseColor("#B4AED1"))
+            btn.setTextColor(Color.parseColor(if (active) "#0B0C10" else "#F2F4F8"))
         }
     }
 
@@ -222,7 +222,7 @@ class OfflineMapsActivity : AppCompatActivity() {
         layerButtons.forEach { (kind, btn) ->
             val active = kind == tileKind
             btn.setBackgroundResource(if (active) R.drawable.btn_box_solid else R.drawable.btn_box_outline)
-            btn.setTextColor(if (active) Color.WHITE else Color.parseColor("#B4AED1"))
+            btn.setTextColor(Color.parseColor(if (active) "#0B0C10" else "#F2F4F8"))
         }
     }
 
@@ -419,9 +419,9 @@ class OfflineMapsActivity : AppCompatActivity() {
         for (region in items) {
             val row = CheckBox(this).apply {
                 text = region.name
-                textSize = 13f
-                setTextColor(Color.WHITE)
-                setPadding(12, 14, 12, 14)
+                textSize = 14f
+                setTextColor(Color.parseColor("#F2F4F8"))
+                setPadding(16, 20, 16, 20)
                 setBackgroundResource(R.drawable.bg_box)
                 isChecked = selectedStates.contains(region)
                 setOnCheckedChangeListener { _, checked ->
@@ -432,7 +432,7 @@ class OfflineMapsActivity : AppCompatActivity() {
             val lp = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = 6 }
+            ).apply { bottomMargin = 8 }
             listStatesContainer.addView(row, lp)
         }
     }
@@ -653,9 +653,9 @@ class OfflineMapsActivity : AppCompatActivity() {
             override fun onList(offlineRegions: Array<OfflineRegion>?) {
                 val regions = offlineRegions.orEmpty()
                 if (regions.isEmpty()) {
-                    addSavedSectionLabel("MAP REGIONS: None cached yet")
+                    addSavedSectionLabel("Map regions · None cached yet")
                 } else {
-                    addSavedSectionLabel("MAP REGIONS (${regions.size})")
+                    addSavedSectionLabel("Map regions (${regions.size})")
                     for (reg in regions) {
                         val metaName = runCatching {
                             JSONObject(String(reg.metadata, Charsets.UTF_8)).optString("name", "Region #${reg.id}")
@@ -671,9 +671,9 @@ class OfflineMapsActivity : AppCompatActivity() {
 
                 val segs = OfflineRouter.listDownloadedSegments(this@OfflineMapsActivity)
                 if (segs.isEmpty()) {
-                    addSavedSectionLabel("ROAD ROUTING (.rd5): None downloaded")
+                    addSavedSectionLabel("Road routing (.rd5) · None downloaded")
                 } else {
-                    addSavedSectionLabel("ROAD ROUTING (.rd5) (${segs.size})")
+                    addSavedSectionLabel("Road routing (.rd5) (${segs.size})")
                     for (file in segs) {
                         val mb = "%.1f MB".format(file.length() / (1024.0 * 1024.0))
                         addSavedRow(file.name, mb) {
@@ -693,9 +693,9 @@ class OfflineMapsActivity : AppCompatActivity() {
     private fun addSavedSectionLabel(text: String) {
         val tv = TextView(this).apply {
             this.text = text
-            textSize = 11f
-            setTextColor(Color.parseColor("#A1A1AA"))
-            setPadding(4, 14, 4, 8)
+            textSize = 13f
+            setTextColor(Color.parseColor("#8E95A5"))
+            setPadding(4, 18, 4, 8)
         }
         panelSaved.addView(tv)
     }
@@ -703,35 +703,37 @@ class OfflineMapsActivity : AppCompatActivity() {
     private fun addSavedRow(title: String, subtitle: String, onDelete: () -> Unit) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
             setBackgroundResource(R.drawable.bg_box)
-            setPadding(16, 14, 16, 14)
+            setPadding(24, 18, 20, 18)
         }
         val textCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
         textCol.addView(TextView(this).apply {
             text = title
-            textSize = 13f
-            setTextColor(Color.WHITE)
+            textSize = 14f
+            setTextColor(Color.parseColor("#F2F4F8"))
         })
         textCol.addView(TextView(this).apply {
             text = subtitle
-            textSize = 11f
-            setTextColor(Color.parseColor("#71717A"))
+            textSize = 12f
+            setTextColor(Color.parseColor("#8E95A5"))
         })
         row.addView(textCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         row.addView(Button(this).apply {
-            text = "DELETE"
-            textSize = 10f
-            setTextColor(Color.WHITE)
-            setBackgroundResource(R.drawable.btn_box_outline)
+            text = "Remove"
+            isAllCaps = false
+            textSize = 12f
+            setTextColor(Color.parseColor("#E0525E"))
+            setBackgroundResource(R.drawable.bg_danger_soft)
             setOnClickListener { onDelete() }
-        }, LinearLayout.LayoutParams(160, 84))
+        }, LinearLayout.LayoutParams(190, 88))
 
         val lp = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = 8 }
+        ).apply { bottomMargin = 10 }
         panelSaved.addView(row, lp)
     }
 

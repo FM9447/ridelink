@@ -2,46 +2,51 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#06060B"
+    android:background="@color/rl_canvas"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="16dp">
 
     <!-- Header -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="48dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:letterSpacing="0.12"
-            android:text="OFFLINE MAPS &amp; ROUTING"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp"
-            android:textStyle="bold" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnOfflineBack"
             android:layout_width="wrap_content"
-            android:layout_height="34dp"
+            android:layout_height="36dp"
             android:background="@drawable/btn_box_outline"
+            android:drawableStart="@drawable/ic_chevron_left"
+            android:drawablePadding="4dp"
+            android:minWidth="0dp"
+            android:minHeight="36dp"
             android:paddingHorizontal="12dp"
-            android:text="BACK"
-            android:textColor="#FFFFFF"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:text="Back"
+            android:textAllCaps="false"
+            android:textColor="@color/rl_text_primary"
+            android:textSize="13sp" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif-medium"
+            android:text="Offline maps"
+            android:textColor="@color/rl_text_primary"
+            android:textSize="20sp" />
     </LinearLayout>
 
-    <!-- 3 Mode Tabs -->
+    <!-- 3 Mode Segmented Pill -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="44dp"
         android:layout_marginTop="12dp"
         android:background="@drawable/bg_box"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:padding="4dp">
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/tabByLocation"
@@ -49,10 +54,11 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:background="@drawable/btn_box_solid"
-            android:text="LOCATION + KM"
-            android:textColor="#FFFFFF"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            android:fontFamily="sans-serif-medium"
+            android:text="Area"
+            android:textAllCaps="false"
+            android:textColor="@color/rl_cta_text"
+            android:textSize="13sp" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/tabByState"
@@ -60,10 +66,11 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:background="@android:color/transparent"
-            android:text="BY STATE"
-            android:textColor="#FFFFFF"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            android:fontFamily="sans-serif-medium"
+            android:text="By state"
+            android:textAllCaps="false"
+            android:textColor="@color/rl_text_secondary"
+            android:textSize="13sp" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/tabSaved"
@@ -71,17 +78,18 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:background="@android:color/transparent"
-            android:text="SAVED"
-            android:textColor="#FFFFFF"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            android:fontFamily="sans-serif-medium"
+            android:text="Saved"
+            android:textAllCaps="false"
+            android:textColor="@color/rl_text_secondary"
+            android:textSize="13sp" />
     </LinearLayout>
 
     <!-- Main Scrollable Body -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="12dp"
         android:layout_weight="1">
 
         <LinearLayout
@@ -101,97 +109,96 @@
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_box"
                     android:orientation="vertical"
-                    android:padding="12dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:letterSpacing="0.1"
-                        android:text="SEARCH OR TAP ON MAP"
-                        android:textColor="#A1A1AA"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Select location"
+                        android:textColor="@color/rl_text_primary"
+                        android:textSize="14sp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="10dp"
                         android:orientation="horizontal">
 
                         <EditText
                             android:id="@+id/edtSearchLocation"
                             android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_marginEnd="6dp"
+                            android:layout_height="44dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
                             android:background="@drawable/btn_box_muted"
-                            android:hint="City, town, or lat,lon"
+                            android:hint="City, town, or lat, lon"
                             android:imeOptions="actionSearch"
                             android:inputType="text"
-                            android:paddingHorizontal="10dp"
-                            android:textColor="#FFFFFF"
-                            android:textColorHint="#666666"
-                            android:textSize="12sp" />
+                            android:paddingHorizontal="12dp"
+                            android:textColor="@color/rl_text_primary"
+                            android:textColorHint="@color/rl_text_muted"
+                            android:textSize="13sp" />
 
                         <androidx.appcompat.widget.AppCompatButton
                             android:id="@+id/btnSearchLocation"
-                            android:layout_width="60dp"
-                            android:layout_height="40dp"
-                            android:layout_marginEnd="6dp"
+                            android:layout_width="64dp"
+                            android:layout_height="44dp"
+                            android:layout_marginEnd="8dp"
                             android:background="@drawable/btn_box_solid"
-                            android:text="FIND"
-                            android:textColor="#FFFFFF"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Find"
+                            android:textAllCaps="false"
+                            android:textColor="@color/rl_cta_text"
+                            android:textSize="13sp" />
 
                         <androidx.appcompat.widget.AppCompatButton
                             android:id="@+id/btnUseCurrentGps"
                             android:layout_width="56dp"
-                            android:layout_height="40dp"
+                            android:layout_height="44dp"
                             android:background="@drawable/btn_box_outline"
+                            android:fontFamily="sans-serif-medium"
                             android:text="GPS"
-                            android:textColor="#FFFFFF"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
+                            android:textAllCaps="false"
+                            android:textColor="@color/rl_text_primary"
+                            android:textSize="12sp" />
                     </LinearLayout>
 
                     <org.maplibre.android.maps.MapView
                         android:id="@+id/mapPicker"
                         android:layout_width="match_parent"
                         android:layout_height="200dp"
-                        android:layout_marginTop="10dp" />
+                        android:layout_marginTop="12dp" />
 
                     <TextView
                         android:id="@+id/txtSelectedLocation"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="10dp"
                         android:text="Tap map or search a location"
-                        android:textColor="#D4D4D8"
-                        android:textSize="12sp" />
+                        android:textColor="@color/rl_text_secondary"
+                        android:textSize="13sp" />
                 </LinearLayout>
 
                 <!-- Radius & Tile Options -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="12dp"
                     android:background="@drawable/bg_box"
                     android:orientation="vertical"
-                    android:padding="12dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:letterSpacing="0.1"
-                        android:text="RADIUS (KM)"
-                        android:textColor="#A1A1AA"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
+                        android:text="Radius"
+                        android:textColor="@color/rl_text_secondary"
+                        android:textSize="12sp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="38dp"
+                        android:layout_height="40dp"
                         android:layout_marginTop="8dp"
                         android:orientation="horizontal">
 
@@ -199,49 +206,53 @@
                             android:id="@+id/btnRad5"
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
-                            android:layout_marginEnd="4dp"
+                            android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:background="@drawable/btn_box_outline"
+                            android:fontFamily="sans-serif-medium"
                             android:text="5 km"
-                            android:textColor="#FFFFFF"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
+                            android:textAllCaps="false"
+                            android:textColor="@color/rl_text_primary"
+                            android:textSize="12sp" />
 
                         <androidx.appcompat.widget.AppCompatButton
                             android:id="@+id/btnRad15"
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
-                            android:layout_marginEnd="4dp"
+                            android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:background="@drawable/btn_box_solid"
+                            android:fontFamily="sans-serif-medium"
                             android:text="15 km"
-                            android:textColor="#FFFFFF"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
+                            android:textAllCaps="false"
+                            android:textColor="@color/rl_cta_text"
+                            android:textSize="12sp" />
 
                         <androidx.appcompat.widget.AppCompatButton
                             android:id="@+id/btnRad30"
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
-                            android:layout_marginEnd="4dp"
+                            android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:background="@drawable/btn_box_outline"
+                            android:fontFamily="sans-serif-medium"
                             android:text="30 km"
-                            android:textColor="#FFFFFF"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
+                            android:textAllCaps="false"
+                            android:textColor="@color/rl_text_primary"
+                            android:textSize="12sp" />
 
                         <androidx.appcompat.widget.AppCompatButton
                             android:id="@+id/btnRad50"
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
-                            android:layout_marginEnd="4dp"
+                            android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:background="@drawable/btn_box_outline"
+                            android:fontFamily="sans-serif-medium"
                             android:text="50 km"
-                            android:textColor="#FFFFFF"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
+                            android:textAllCaps="false"
+                            android:textColor="@color/rl_text_primary"
+                            android:textSize="12sp" />
 
                         <androidx.appcompat.widget.AppCompatButton
                             android:id="@+id/btnRad80"
@@ -249,26 +260,25 @@
                             android:layout_height="match_parent"
                             android:layout_weight="1"
                             android:background="@drawable/btn_box_outline"
+                            android:fontFamily="sans-serif-medium"
                             android:text="80 km"
-                            android:textColor="#FFFFFF"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
+                            android:textAllCaps="false"
+                            android:textColor="@color/rl_text_primary"
+                            android:textSize="12sp" />
                     </LinearLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:letterSpacing="0.1"
-                        android:text="MAP TILES TO CACHE"
-                        android:textColor="#A1A1AA"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
+                        android:layout_marginTop="14dp"
+                        android:text="Map layer"
+                        android:textColor="@color/rl_text_secondary"
+                        android:textSize="12sp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="36dp"
-                        android:layout_marginTop="6dp"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="8dp"
                         android:orientation="horizontal">
 
                         <androidx.appcompat.widget.AppCompatButton
@@ -278,10 +288,11 @@
                             android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:background="@drawable/btn_box_solid"
-                            android:text="SATELLITE"
-                            android:textColor="#FFFFFF"
-                            android:textSize="10sp"
-                            android:textStyle="bold" />
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Satellite"
+                            android:textAllCaps="false"
+                            android:textColor="@color/rl_cta_text"
+                            android:textSize="12sp" />
 
                         <androidx.appcompat.widget.AppCompatButton
                             android:id="@+id/btnLayerStreet"
@@ -290,10 +301,11 @@
                             android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:background="@drawable/btn_box_outline"
-                            android:text="STREET"
-                            android:textColor="#FFFFFF"
-                            android:textSize="10sp"
-                            android:textStyle="bold" />
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Street"
+                            android:textAllCaps="false"
+                            android:textColor="@color/rl_text_primary"
+                            android:textSize="12sp" />
 
                         <androidx.appcompat.widget.AppCompatButton
                             android:id="@+id/btnLayerBoth"
@@ -301,43 +313,43 @@
                             android:layout_height="match_parent"
                             android:layout_weight="1"
                             android:background="@drawable/btn_box_outline"
-                            android:text="BOTH"
-                            android:textColor="#FFFFFF"
-                            android:textSize="10sp"
-                            android:textStyle="bold" />
+                            android:fontFamily="sans-serif-medium"
+                            android:text="Both"
+                            android:textAllCaps="false"
+                            android:textColor="@color/rl_text_primary"
+                            android:textSize="12sp" />
                     </LinearLayout>
 
                     <CheckBox
                         android:id="@+id/chkIncludeRouting"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="10dp"
                         android:checked="true"
-                        android:text="Include offline road routing (.rd5 segments)"
-                        android:textColor="#FFFFFF"
-                        android:textSize="12sp" />
+                        android:text="Include offline road routing (.rd5)"
+                        android:textColor="@color/rl_text_primary"
+                        android:textSize="13sp" />
 
                     <TextView
                         android:id="@+id/txtLocationEstimate"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:fontFamily="monospace"
+                        android:layout_marginTop="8dp"
                         android:text="Estimate: --"
-                        android:textColor="#A1A1AA"
-                        android:textSize="11sp" />
+                        android:textColor="@color/rl_text_secondary"
+                        android:textSize="12sp" />
 
                     <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/btnDownloadLocation"
                         android:layout_width="match_parent"
-                        android:layout_height="46dp"
-                        android:layout_marginTop="10dp"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="12dp"
                         android:background="@drawable/btn_box_solid"
-                        android:letterSpacing="0.06"
-                        android:text="DOWNLOAD REGION"
-                        android:textColor="#FFFFFF"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Download region"
+                        android:textAllCaps="false"
+                        android:textColor="@color/rl_cta_text"
+                        android:textSize="14sp" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -354,47 +366,47 @@
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_box"
                     android:orientation="vertical"
-                    android:padding="12dp">
+                    android:padding="14dp">
 
                     <EditText
                         android:id="@+id/edtStateFilter"
                         android:layout_width="match_parent"
-                        android:layout_height="40dp"
+                        android:layout_height="44dp"
                         android:background="@drawable/btn_box_muted"
                         android:hint="Filter states..."
                         android:inputType="text"
-                        android:paddingHorizontal="10dp"
-                        android:textColor="#FFFFFF"
-                        android:textColorHint="#666666"
-                        android:textSize="12sp" />
+                        android:paddingHorizontal="12dp"
+                        android:textColor="@color/rl_text_primary"
+                        android:textColorHint="@color/rl_text_muted"
+                        android:textSize="13sp" />
 
                     <TextView
                         android:id="@+id/txtStateEstimate"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:fontFamily="monospace"
-                        android:text="Select one or more states (caches z7–z13 map + .rd5 routing)"
-                        android:textColor="#A1A1AA"
-                        android:textSize="11sp" />
+                        android:layout_marginTop="10dp"
+                        android:text="Select one or more states (z7–z13 map + .rd5 routing)"
+                        android:textColor="@color/rl_text_secondary"
+                        android:textSize="12sp" />
 
                     <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/btnDownloadStates"
                         android:layout_width="match_parent"
-                        android:layout_height="44dp"
-                        android:layout_marginTop="8dp"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="10dp"
                         android:background="@drawable/btn_box_solid"
-                        android:text="DOWNLOAD SELECTED STATES"
-                        android:textColor="#FFFFFF"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Download selected states"
+                        android:textAllCaps="false"
+                        android:textColor="@color/rl_cta_text"
+                        android:textSize="14sp" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/listStatesContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="10dp"
                     android:orientation="vertical" />
             </LinearLayout>
 
@@ -413,10 +425,10 @@
         android:id="@+id/panelDownloadProgress"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="10dp"
         android:background="@drawable/bg_box_active"
         android:orientation="vertical"
-        android:padding="12dp"
+        android:padding="14dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -430,20 +442,21 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:fontFamily="sans-serif-medium"
                 android:text="Downloading..."
-                android:textColor="#FFFFFF"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:textColor="@color/rl_text_primary"
+                android:textSize="13sp" />
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnCancelDownload"
-                android:layout_width="72dp"
-                android:layout_height="30dp"
-                android:background="@drawable/btn_box_outline"
-                android:text="STOP"
-                android:textColor="#FFFFFF"
-                android:textSize="10sp"
-                android:textStyle="bold" />
+                android:layout_width="76dp"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_danger_soft"
+                android:fontFamily="sans-serif-medium"
+                android:text="Cancel"
+                android:textAllCaps="false"
+                android:textColor="@color/rl_danger"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <ProgressBar
@@ -451,7 +464,7 @@
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
             android:layout_height="6dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
             android:max="100"
             android:progress="0" />
     </LinearLayout>
