@@ -1,0 +1,72 @@
+package com.ridelink.app
+
+import com.ridelink.shared.RideLinkConstants
+import com.ridelink.shared.RideLinkPacket
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+data class BtStatus(
+    val connected: Boolean = false,
+    val label: String = "WAITING BT"
+)
+
+object DisplayRepository {
+    private val _btStatus = MutableStateFlow(BtStatus())
+    val btStatus: StateFlow<BtStatus> = _btStatus.asStateFlow()
+
+    private val _navUpdate = MutableStateFlow(
+        RideLinkPacket.NavUpdate(
+            active = false,
+            maneuver = "IDLE",
+            distance = "--",
+            street = "Ready for route from companion",
+            eta = "--"
+        )
+    )
+    val navUpdate: StateFlow<RideLinkPacket.NavUpdate> = _navUpdate.asStateFlow()
+
+    private val _routePolyline = MutableStateFlow<RideLinkPacket.RoutePolyline?>(null)
+    val routePolyline: StateFlow<RideLinkPacket.RoutePolyline?> = _routePolyline.asStateFlow()
+
+    private val _gpsSync = MutableStateFlow<RideLinkPacket.GpsSync?>(null)
+    val gpsSync: StateFlow<RideLinkPacket.GpsSync?> = _gpsSync.asStateFlow()
+
+    private val _callEvent = MutableStateFlow(
+        RideLinkPacket.CallEvent(RideLinkConstants.CALL_IDLE, "", "")
+    )
+    val callEvent: StateFlow<RideLinkPacket.CallEvent> = _callEvent.asStateFlow()
+
+    private val _autoAnswer = MutableStateFlow(false)
+    val autoAnswer: StateFlow<Boolean> = _autoAnswer.asStateFlow()
+
+    private val _callAudioState = MutableStateFlow(RideLinkPacket.CallAudioState(false, false))
+    val callAudioState: StateFlow<RideLinkPacket.CallAudioState> = _callAudioState.asStateFlow()
+
+    fun setBtStatus(connected: Boolean, label: String) {
+        _btStatus.value = BtStatus(connected, label)
+    }
+
+    fun onPacket(packet: RideLinkPacket) {
+        when (packet) {
+            is RideLinkPacket.NavUpdate -> _navUpdate.value = packet
+            is RideLinkPacket.RoutePolyline -> _routePolyline.value = packet
+            is RideLinkPacket.GpsSync -> _gpsSync.value = packet
+            is RideLinkPacket.CallEvent -> {
+                val prev = _callEvent.value
+                val keepName = (packet.callerName == "Incoming Call" || packet.callerName == "Active Call") &&
+                    packet.callerNumber.isBlank() &&
+                    prev.state != RideLinkConstants.CALL_IDLE &&
+                    prev.callerName.isNotBlank()
+                _callEvent.value = if (keepName) {
+                    packet.copy(callerName = prev.callerName, callerNumber = prev.callerNumber)
+                } else {
+                    packet
+                }
+            }
+            is RideLinkPacket.AutoAnswerSync -> _autoAnswer.value = packet.enabled
+            is RideLinkPacket.CallAudioState -> _callAudioState.value = packet
+            is RideLinkPacket.RemoteAction -> Unit
+        }
+    }
+}
