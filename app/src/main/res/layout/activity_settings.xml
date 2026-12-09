@@ -8,25 +8,25 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="@dimen/space_lg">
 
         <!-- Header -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="48dp"
+            android:layout_height="@dimen/header_height"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnSettingsBack"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="@dimen/btn_compact_height"
                 android:background="@drawable/btn_box_outline"
                 android:drawableStart="@drawable/ic_chevron_left"
-                android:drawablePadding="4dp"
+                android:drawablePadding="@dimen/space_xs"
                 android:minWidth="0dp"
-                android:minHeight="36dp"
-                android:paddingHorizontal="12dp"
+                android:minHeight="@dimen/btn_compact_height"
+                android:paddingHorizontal="@dimen/space_md"
                 android:text="Back"
                 android:textAllCaps="false"
                 android:textColor="@color/rl_text_primary"
@@ -96,7 +96,7 @@
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnRuntimePerms"
                 android:layout_width="match_parent"
-                android:layout_height="46dp"
+                android:layout_height="@dimen/btn_height"
                 android:layout_marginTop="10dp"
                 android:background="@drawable/btn_box_outline"
                 android:fontFamily="sans-serif-medium"
@@ -108,8 +108,8 @@
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnNotifAccess"
                 android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="8dp"
+                android:layout_height="@dimen/btn_height"
+                android:layout_marginTop="@dimen/space_sm"
                 android:background="@drawable/btn_box_outline"
                 android:fontFamily="sans-serif-medium"
                 android:text="Notification listener"

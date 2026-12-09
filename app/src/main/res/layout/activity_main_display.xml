@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootMainContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/rl_canvas"
@@ -10,252 +11,137 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Top Stack: Minimalist Floating Turn Card + Detached Squircle Map Controls -->
+    <!-- Top Adaptive HUD: 1-line Bluetooth pill when idle, expands into Turn Card when navigating -->
     <LinearLayout
+        android:id="@+id/hudCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:orientation="vertical">
+        android:layout_marginHorizontal="@dimen/space_lg"
+        android:layout_marginTop="28dp"
+        android:background="@drawable/bg_box_glass"
+        android:elevation="8dp"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/space_lg"
+        android:paddingVertical="@dimen/space_md">
 
-        <!-- Floating Turn Card (Reference-inspired: Info left, Squircle Arrow right) -->
+        <!-- Status Line (Always visible, calm single row) -->
         <LinearLayout
-            android:id="@+id/hudCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="12dp"
-            android:layout_marginTop="28dp"
-            android:background="@drawable/bg_box_glass"
-            android:elevation="8dp"
-            android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="12dp">
-
-            <!-- Quiet Status Dot + Auto-Answer Pill -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <View
-                    android:id="@+id/viewBtDot"
-                    android:layout_width="7dp"
-                    android:layout_height="7dp"
-                    android:background="@drawable/bg_dot_offline" />
-
-                <TextView
-                    android:id="@+id/txtBtStatus"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="7dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="Waiting for phone"
-                    android:textColor="@color/rl_text_secondary"
-                    android:textSize="12sp" />
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/txtAutoAns"
-                    android:layout_width="wrap_content"
-                    android:layout_height="28dp"
-                    android:background="@drawable/bg_pill_chip"
-                    android:fontFamily="sans-serif-medium"
-                    android:maxLines="1"
-                    android:minWidth="0dp"
-                    android:minHeight="28dp"
-                    android:paddingHorizontal="11dp"
-                    android:paddingVertical="0dp"
-                    android:text="Auto-answer off"
-                    android:textAllCaps="false"
-                    android:textColor="@color/rl_text_secondary"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <!-- Primary Navigation Content -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="14dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/txtDistance"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif-medium"
-                            android:maxLines="1"
-                            android:text="Standby"
-                            android:textColor="@color/rl_text_primary"
-                            android:textSize="22sp" />
-
-                        <TextView
-                            android:id="@+id/txtEta"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:background="@drawable/bg_pill_chip"
-                            android:maxLines="1"
-                            android:paddingHorizontal="9dp"
-                            android:paddingVertical="3dp"
-                            android:text=""
-                            android:textColor="@color/rl_text_secondary"
-                            android:textSize="11sp"
-                            android:visibility="gone" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/txtStreet"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="Share a Google Maps route to begin"
-                        android:textColor="@color/rl_text_secondary"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:id="@+id/imgManeuverIcon"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="@drawable/bg_icon_box"
-                    android:contentDescription="Turn direction"
-                    android:padding="12dp"
-                    android:src="@drawable/ic_arrow_up" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Detached Squircle Map Controls + Optional Call Column below HUD -->
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="12dp"
-            android:gravity="top|end"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <LinearLayout
-                android:id="@+id/panelActiveCall"
-                android:layout_width="64dp"
+            <View
+                android:id="@+id/viewBtDot"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:background="@drawable/bg_dot_offline" />
+
+            <TextView
+                android:id="@+id/txtBtStatus"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/bg_box_active"
-                android:elevation="10dp"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
-                android:padding="8dp"
-                android:visibility="gone">
+                android:layout_marginStart="@dimen/space_sm"
+                android:layout_marginEnd="@dimen/space_sm"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Waiting for phone"
+                android:textColor="@color/rl_text_secondary"
+                android:textSize="13sp" />
 
-                <TextView
-                    android:id="@+id/txtCallTimer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:paddingVertical="4dp"
-                    android:text="00:00"
-                    android:textColor="@color/rl_text_primary"
-                    android:textSize="12sp" />
-
-                <ImageButton
-                    android:id="@+id/btnCallMute"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="6dp"
-                    android:background="@drawable/btn_box_outline"
-                    android:contentDescription="Mute microphone"
-                    android:padding="11dp"
-                    android:src="@drawable/ic_mic_off" />
-
-                <ImageButton
-                    android:id="@+id/btnCallSpeaker"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/btn_box_outline"
-                    android:contentDescription="Toggle speaker"
-                    android:padding="11dp"
-                    android:src="@drawable/ic_volume" />
-
-                <ImageButton
-                    android:id="@+id/btnCallEnd"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_danger_soft"
-                    android:contentDescription="End call"
-                    android:padding="11dp"
-                    android:src="@drawable/ic_phone_off"
-                    android:tint="@color/rl_danger" />
-            </LinearLayout>
-
-            <!-- Detached 46x46dp Squircle Icon Buttons (8dp spacing per UX guidelines) -->
-            <LinearLayout
+            <TextView
+                android:id="@+id/txtIdleBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill_chip"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:text="Ready"
+                android:textColor="@color/rl_text_secondary"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- Active Navigation Section (Hidden while idle so map stays unobstructed) -->
+        <LinearLayout
+            android:id="@+id/navContentGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_md"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/space_md"
+                android:layout_weight="1"
                 android:orientation="vertical">
 
-                <ImageButton
-                    android:id="@+id/btnZoomIn"
-                    android:layout_width="46dp"
-                    android:layout_height="46dp"
-                    android:background="@drawable/bg_squircle_btn"
-                    android:contentDescription="Zoom in"
-                    android:elevation="6dp"
-                    android:padding="13dp"
-                    android:src="@drawable/ic_plus" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <ImageButton
-                    android:id="@+id/btnZoomOut"
-                    android:layout_width="46dp"
-                    android:layout_height="46dp"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_squircle_btn"
-                    android:contentDescription="Zoom out"
-                    android:elevation="6dp"
-                    android:padding="13dp"
-                    android:src="@drawable/ic_minus" />
+                    <TextView
+                        android:id="@+id/txtDistance"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:maxLines="1"
+                        android:text="--"
+                        android:textColor="@color/rl_text_primary"
+                        android:textSize="22sp" />
 
-                <ImageButton
-                    android:id="@+id/btnCenter"
-                    android:layout_width="46dp"
-                    android:layout_height="46dp"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_squircle_btn"
-                    android:contentDescription="Recenter GPS"
-                    android:elevation="6dp"
-                    android:padding="13dp"
-                    android:src="@drawable/ic_navigation" />
+                    <TextView
+                        android:id="@+id/txtEta"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/space_sm"
+                        android:background="@drawable/bg_pill_chip"
+                        android:maxLines="1"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="4dp"
+                        android:text=""
+                        android:textColor="@color/rl_text_secondary"
+                        android:textSize="11sp"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/txtStreet"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Navigating"
+                    android:textColor="@color/rl_text_secondary"
+                    android:textSize="13sp" />
             </LinearLayout>
+
+            <ImageView
+                android:id="@+id/imgManeuverIcon"
+                android:layout_width="@dimen/touch_min"
+                android:layout_height="@dimen/touch_min"
+                android:background="@drawable/bg_icon_box"
+                android:contentDescription="Turn direction"
+                android:padding="@dimen/space_md"
+                android:src="@drawable/ic_arrow_up" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Bottom Floating Stack: Popups + Sleek 4-Action Bar -->
+    <!-- Unified Bottom Stack: Popups sit above Thumb-Reach Controls -> Dock (zero overlap) -->
     <LinearLayout
+        android:id="@+id/bottomStack"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:layout_marginHorizontal="12dp"
-        android:layout_marginBottom="14dp"
+        android:layout_marginHorizontal="@dimen/space_lg"
+        android:layout_marginBottom="@dimen/space_lg"
         android:orientation="vertical">
 
         <!-- Incoming Call Card -->
@@ -263,11 +149,11 @@
             android:id="@+id/cardCall"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
+            android:layout_marginBottom="@dimen/space_md"
             android:background="@drawable/bg_box_active"
             android:elevation="12dp"
             android:orientation="vertical"
-            android:padding="16dp"
+            android:padding="@dimen/space_lg"
             android:visibility="gone">
 
             <TextView
@@ -283,7 +169,7 @@
                 android:id="@+id/txtCallerName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="@dimen/space_xs"
                 android:fontFamily="sans-serif-medium"
                 android:text="Caller"
                 android:textColor="@color/rl_text_primary"
@@ -293,7 +179,7 @@
                 android:id="@+id/txtCallerNumber"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="@dimen/space_xs"
                 android:text=""
                 android:textColor="@color/rl_text_secondary"
                 android:textSize="13sp" />
@@ -301,14 +187,14 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/space_md"
                 android:orientation="horizontal">
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnHangUp"
                     android:layout_width="0dp"
-                    android:layout_height="46dp"
-                    android:layout_marginEnd="8dp"
+                    android:layout_height="@dimen/btn_height"
+                    android:layout_marginEnd="@dimen/space_sm"
                     android:layout_weight="1"
                     android:background="@drawable/bg_danger_soft"
                     android:fontFamily="sans-serif-medium"
@@ -320,7 +206,7 @@
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnAnswer"
                     android:layout_width="0dp"
-                    android:layout_height="46dp"
+                    android:layout_height="@dimen/btn_height"
                     android:layout_weight="1.5"
                     android:background="@drawable/btn_box_solid"
                     android:fontFamily="sans-serif-medium"
@@ -331,16 +217,120 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Sleek 4-Icon Floating Bottom Dock (No vertical grid dividers) -->
+        <!-- Thumb-Reach Bottom-Right Squircles (+, -, GPS) & Active Call Bar -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginBottom="@dimen/space_md"
+            android:gravity="bottom|end"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/panelActiveCall"
+                android:layout_width="64dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/space_sm"
+                android:background="@drawable/bg_box_active"
+                android:elevation="10dp"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="@dimen/space_sm"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/txtCallTimer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingVertical="@dimen/space_xs"
+                    android:text="00:00"
+                    android:textColor="@color/rl_text_primary"
+                    android:textSize="12sp" />
+
+                <ImageButton
+                    android:id="@+id/btnCallMute"
+                    android:layout_width="@dimen/touch_min"
+                    android:layout_height="@dimen/touch_min"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:background="@drawable/btn_box_outline"
+                    android:contentDescription="Mute microphone"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_mic_off" />
+
+                <ImageButton
+                    android:id="@+id/btnCallSpeaker"
+                    android:layout_width="@dimen/touch_min"
+                    android:layout_height="@dimen/touch_min"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:background="@drawable/btn_box_outline"
+                    android:contentDescription="Toggle speaker"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_volume" />
+
+                <ImageButton
+                    android:id="@+id/btnCallEnd"
+                    android:layout_width="@dimen/touch_min"
+                    android:layout_height="@dimen/touch_min"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:background="@drawable/bg_danger_soft"
+                    android:contentDescription="End call"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_phone_off"
+                    android:tint="@color/rl_danger" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <ImageButton
+                    android:id="@+id/btnZoomIn"
+                    android:layout_width="@dimen/touch_min"
+                    android:layout_height="@dimen/touch_min"
+                    android:background="@drawable/bg_squircle_btn"
+                    android:contentDescription="Zoom in"
+                    android:elevation="6dp"
+                    android:padding="14dp"
+                    android:src="@drawable/ic_plus" />
+
+                <ImageButton
+                    android:id="@+id/btnZoomOut"
+                    android:layout_width="@dimen/touch_min"
+                    android:layout_height="@dimen/touch_min"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:background="@drawable/bg_squircle_btn"
+                    android:contentDescription="Zoom out"
+                    android:elevation="6dp"
+                    android:padding="14dp"
+                    android:src="@drawable/ic_minus" />
+
+                <ImageButton
+                    android:id="@+id/btnCenter"
+                    android:layout_width="@dimen/touch_min"
+                    android:layout_height="@dimen/touch_min"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:background="@drawable/bg_squircle_btn"
+                    android:contentDescription="Recenter GPS"
+                    android:elevation="6dp"
+                    android:padding="14dp"
+                    android:src="@drawable/ic_navigation" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Slim Floating 4-Icon Dock: Satellite | Auto-ans | Offline | More -->
         <LinearLayout
             android:id="@+id/bottomDock"
             android:layout_width="match_parent"
-            android:layout_height="58dp"
+            android:layout_height="@dimen/dock_height"
             android:background="@drawable/bg_box_glass"
             android:elevation="8dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="6dp">
+            android:paddingHorizontal="@dimen/space_sm">
 
             <LinearLayout
                 android:id="@+id/btnDarkMap"
@@ -355,20 +345,50 @@
 
                 <ImageView
                     android:id="@+id/imgMapMode"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:contentDescription="Map layers"
                     android:src="@drawable/ic_layers"
-                    android:tint="@color/rl_text_primary" />
+                    android:tint="@color/rl_accent" />
 
                 <TextView
                     android:id="@+id/txtMapModeLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="@dimen/space_xs"
                     android:fontFamily="sans-serif-medium"
                     android:text="Satellite"
                     android:textColor="@color/rl_text_primary"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btnAutoAns"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:id="@+id/imgAutoAns"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="Auto-answer calls"
+                    android:src="@drawable/ic_phone_auto"
+                    android:tint="@color/rl_text_secondary" />
+
+                <TextView
+                    android:id="@+id/txtAutoAnsLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="Auto-ans"
+                    android:textColor="@color/rl_text_secondary"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -384,8 +404,8 @@
                 android:orientation="vertical">
 
                 <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:contentDescription="Offline maps"
                     android:src="@drawable/ic_download"
                     android:tint="@color/rl_text_primary" />
@@ -393,7 +413,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="@dimen/space_xs"
                     android:fontFamily="sans-serif-medium"
                     android:text="Offline"
                     android:textColor="@color/rl_text_primary"
@@ -401,7 +421,7 @@
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/btnNightMode"
+                android:id="@+id/btnMoreOptions"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
@@ -412,48 +432,19 @@
                 android:orientation="vertical">
 
                 <ImageView
-                    android:id="@+id/imgNightMode"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:contentDescription="Night dim"
-                    android:src="@drawable/ic_moon"
-                    android:tint="@color/rl_text_secondary" />
-
-                <TextView
-                    android:id="@+id/txtNightModeLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="Night"
-                    android:textColor="@color/rl_text_secondary"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/btnSwitchRole"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:contentDescription="Switch role"
-                    android:src="@drawable/ic_swap"
+                    android:id="@+id/imgMoreOptions"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="More options"
+                    android:src="@drawable/ic_more"
                     android:tint="@color/rl_text_secondary" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="@dimen/space_xs"
                     android:fontFamily="sans-serif-medium"
-                    android:text="Role"
+                    android:text="More"
                     android:textColor="@color/rl_text_secondary"
                     android:textSize="11sp" />
             </LinearLayout>
