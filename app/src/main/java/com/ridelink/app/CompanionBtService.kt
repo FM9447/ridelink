@@ -268,6 +268,9 @@ class CompanionBtService : Service(), LocationListener {
     }
 
     private fun enqueuePacket(packet: RideLinkPacket) {
+        if (packet is RideLinkPacket.SwiggyOrder) {
+            pendingQueue.removeAll { it is RideLinkPacket.SwiggyOrder }
+        }
         while (pendingQueue.size >= 25) {
             pendingQueue.poll()
         }

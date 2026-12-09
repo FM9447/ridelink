@@ -1,6 +1,8 @@
 package com.ridelink.app
 
 import android.app.Notification
+import android.os.Handler
+import android.os.Looper
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.ridelink.shared.RideLinkConstants
@@ -11,6 +13,25 @@ class RideLinkNotificationListener : NotificationListenerService() {
     companion object {
         private const val PKG_GOOGLE_MAPS = "com.google.android.apps.maps"
         private const val PKG_SWIGGY_PARTNER = "in.swiggy.deliveryapp"
+        private const val UNACCEPTED_OFFER_TTL_MS = 45_000L
+
+        @Volatile
+        var hasActiveSwiggyOrder: Boolean = false
+    }
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val expireOfferRunnable = Runnable {
+        hasActiveSwiggyOrder = false
+        SwiggyActionBridge.pendingAcceptIntent = null
+        SwiggyActionBridge.pendingRejectIntent = null
+        if (SwiggyAccessibilityService.instance?.hasActiveScreenStage() != true) {
+            sendClearSwiggy()
+        }
+    }
+
+    override fun onDestroy() {
+        mainHandler.removeCallbacks(expireOfferRunnable)
+        super.onDestroy()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
@@ -44,20 +65,7 @@ class RideLinkNotificationListener : NotificationListenerService() {
 
             PKG_SWIGGY_PARTNER -> {
                 val body = bigText.ifBlank { text }
-                val combined = "$title $body".lowercase()
-                val stagePair = when {
-                    "accept" in combined || "new order" in combined ->
-                        RideLinkConstants.SWIGGY_STAGE_ACCEPT to "ACCEPT"
-                    "reached" in combined && ("customer" in combined || "delivery" in combined || "drop" in combined) ->
-                        RideLinkConstants.SWIGGY_STAGE_REACHED_CUSTOMER to "REACHED DROP"
-                    "reached" in combined || "arrived" in combined ->
-                        RideLinkConstants.SWIGGY_STAGE_REACHED_PICKUP to "REACHED PICKUP"
-                    "picked" in combined || "pickup" in combined ->
-                        RideLinkConstants.SWIGGY_STAGE_PICKED_UP to "PICKED UP"
-                    "deliver" in combined ->
-                        RideLinkConstants.SWIGGY_STAGE_DELIVERED to "DELIVERED"
-                    else -> null
-                }
+                val stagePair = inferSwiggyStage(title, body)
                 if (stagePair != null) {
                     val acceptAction = notif.actions?.firstOrNull { action ->
                         val label = action.title?.toString()?.lowercase().orEmpty()
@@ -68,12 +76,15 @@ class RideLinkNotificationListener : NotificationListenerService() {
                         val label = action.title?.toString()?.lowercase().orEmpty()
                         label.contains("reject") || label.contains("decline") || label.contains("skip")
                     }
-                    if (acceptAction?.actionIntent != null) {
-                        SwiggyActionBridge.pendingAcceptIntent = acceptAction.actionIntent
+                    SwiggyActionBridge.pendingAcceptIntent = acceptAction?.actionIntent
+                    SwiggyActionBridge.pendingRejectIntent = rejectAction?.actionIntent
+
+                    hasActiveSwiggyOrder = true
+                    mainHandler.removeCallbacks(expireOfferRunnable)
+                    if (stagePair.first == RideLinkConstants.SWIGGY_STAGE_ACCEPT) {
+                        mainHandler.postDelayed(expireOfferRunnable, UNACCEPTED_OFFER_TTL_MS)
                     }
-                    if (rejectAction?.actionIntent != null) {
-                        SwiggyActionBridge.pendingRejectIntent = rejectAction.actionIntent
-                    }
+
                     CompanionBtService.sendPacket(
                         this,
                         RideLinkPacket.SwiggyOrder(
@@ -86,6 +97,8 @@ class RideLinkNotificationListener : NotificationListenerService() {
                             ctaLabel = stagePair.second
                         )
                     )
+                } else {
+                    reconcileSwiggyNotifications(excludeKey = null)
                 }
             }
 
@@ -119,17 +132,110 @@ class RideLinkNotificationListener : NotificationListenerService() {
         if (sbn.notification?.category == Notification.CATEGORY_CALL) {
             CallController.clearPendingIntents()
         }
-        if (sbn.packageName == PKG_GOOGLE_MAPS) {
-            CompanionBtService.sendPacket(
-                this,
-                RideLinkPacket.NavUpdate(
-                    active = false,
-                    maneuver = "IDLE",
-                    distance = "--",
-                    street = "Navigation paused",
-                    eta = "--"
+        when (sbn.packageName) {
+            PKG_GOOGLE_MAPS -> {
+                CompanionBtService.sendPacket(
+                    this,
+                    RideLinkPacket.NavUpdate(
+                        active = false,
+                        maneuver = "IDLE",
+                        distance = "--",
+                        street = "Navigation paused",
+                        eta = "--"
+                    )
                 )
+            }
+            PKG_SWIGGY_PARTNER -> {
+                reconcileSwiggyNotifications(excludeKey = sbn.key)
+            }
+        }
+    }
+
+    private fun reconcileSwiggyNotifications(excludeKey: String?) {
+        val stillActiveOrder = try {
+            activeNotifications?.any { other ->
+                other.packageName == PKG_SWIGGY_PARTNER &&
+                    other.key != excludeKey &&
+                    run {
+                        val ex = other.notification?.extras
+                        val t = ex?.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
+                        val b = ex?.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim()
+                            ?.ifBlank { ex.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty() }
+                            .orEmpty()
+                        inferSwiggyStage(t, b) != null
+                    }
+            } == true
+        } catch (_: Exception) {
+            false
+        }
+
+        if (!stillActiveOrder) {
+            hasActiveSwiggyOrder = false
+            mainHandler.removeCallbacks(expireOfferRunnable)
+            SwiggyActionBridge.pendingAcceptIntent = null
+            SwiggyActionBridge.pendingRejectIntent = null
+            if (SwiggyAccessibilityService.instance?.hasActiveScreenStage() != true) {
+                sendClearSwiggy()
+            }
+        }
+    }
+
+    private fun sendClearSwiggy() {
+        CompanionBtService.sendPacket(
+            this,
+            RideLinkPacket.SwiggyOrder(
+                active = false,
+                restaurant = "",
+                payout = "",
+                distance = "",
+                rawSummary = "",
+                stage = RideLinkConstants.SWIGGY_STAGE_ACCEPT,
+                ctaLabel = "ACCEPT"
             )
+        )
+    }
+
+    private fun inferSwiggyStage(title: String, body: String): Pair<String, String>? {
+        val combined = "$title $body".lowercase().trim()
+        if (combined.isBlank()) return null
+
+        val nonOrderTerms = listOf(
+            "missed",
+            "expired",
+            "cancelled",
+            "canceled",
+            "timed out",
+            "looking for order",
+            "searching for order",
+            "waiting for order",
+            "partner online",
+            "duty on",
+            "shift active"
+        )
+        if (nonOrderTerms.any { it in combined }) return null
+
+        return when {
+            "new order" in combined || "accept order" in combined ||
+                "accept pickup" in combined || "tap to accept" in combined ||
+                "order request" in combined ->
+                RideLinkConstants.SWIGGY_STAGE_ACCEPT to "ACCEPT"
+
+            "reached" in combined && ("customer" in combined || "delivery location" in combined || "drop" in combined) ->
+                RideLinkConstants.SWIGGY_STAGE_REACHED_CUSTOMER to "REACHED DROP"
+
+            "reached pickup" in combined || "reached restaurant" in combined ||
+                "reached store" in combined || "arrived at" in combined ->
+                RideLinkConstants.SWIGGY_STAGE_REACHED_PICKUP to "REACHED PICKUP"
+
+            "picked up" in combined || "confirm pickup" in combined || "mark picked" in combined ->
+                RideLinkConstants.SWIGGY_STAGE_PICKED_UP to "PICKED UP"
+
+            "order delivered" in combined || "mark delivered" in combined ||
+                "complete delivery" in combined || "confirm delivery" in combined ||
+                Regex("\\bdelivered\\b").containsMatchIn(combined) ->
+                RideLinkConstants.SWIGGY_STAGE_DELIVERED to "DELIVERED"
+
+            else -> null
         }
     }
 

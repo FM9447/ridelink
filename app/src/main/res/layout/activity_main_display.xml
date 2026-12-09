@@ -253,8 +253,8 @@
         android:layout_margin="10dp"
         android:orientation="vertical">
 
-        <!-- Swiggy Order Card (rider-full only) -->
-        <LinearLayout
+        <!-- Swiggy Order Card (rider-full only, swipe left/right to ignore) -->
+        <com.ridelink.app.SwipeDismissLayout
             android:id="@+id/cardSwiggy"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -265,15 +265,32 @@
             android:padding="14dp"
             android:visibility="gone">
 
-            <TextView
-                android:id="@+id/txtSwiggyHeader"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:letterSpacing="0.14"
-                android:text="SWIGGY ORDER"
-                android:textColor="#F59E0B"
-                android:textSize="10sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/txtSwiggyHeader"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:letterSpacing="0.14"
+                    android:text="SWIGGY ORDER"
+                    android:textColor="#F59E0B"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.08"
+                    android:text="SLIDE TO CLOSE"
+                    android:textColor="#71717A"
+                    android:textSize="9sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/txtSwiggyRestaurant"
@@ -311,7 +328,7 @@
                     android:layout_weight="1"
                     android:background="@drawable/btn_box_outline"
                     android:letterSpacing="0.08"
-                    android:text="DISMISS"
+                    android:text="IGNORE"
                     android:textColor="#EF4444"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -328,7 +345,7 @@
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
-        </LinearLayout>
+        </com.ridelink.app.SwipeDismissLayout>
 
         <!-- Incoming Call Box -->
         <LinearLayout

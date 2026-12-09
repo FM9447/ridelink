@@ -6,6 +6,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.graphics.Path
 import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.ridelink.shared.RideLinkConstants
@@ -137,6 +139,65 @@ class SwiggyAccessibilityService : AccessibilityService() {
 
     private var lastSentSignature = ""
     private var lastSentTimeMs = 0L
+    private var lastSentStage: String? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private val watchdogRunnable = object : Runnable {
+        override fun run() {
+            if (lastSentStage == null) return
+            if (RideLinkPrefs.getRole(this@SwiggyAccessibilityService) != RideLinkPrefs.ROLE_COMPANION) {
+                clearActiveOrderState()
+                return
+            }
+            val root = rootInActiveWindow
+            val pkg = root?.packageName?.toString()
+            if (pkg == PKG_SWIGGY_PARTNER) {
+                val texts = ArrayList<String>()
+                collectTexts(root, texts)
+                if (detectStage(texts) == null) {
+                    clearActiveOrderState()
+                    return
+                }
+            } else if (lastSentStage == RideLinkConstants.SWIGGY_STAGE_ACCEPT &&
+                !RideLinkNotificationListener.hasActiveSwiggyOrder
+            ) {
+                // Unaccepted order offer dismissed / left Swiggy without accepting
+                clearActiveOrderState()
+                return
+            }
+            mainHandler.postDelayed(this, 3000L)
+        }
+    }
+
+    fun hasActiveScreenStage(): Boolean {
+        if (RideLinkPrefs.getRole(this) != RideLinkPrefs.ROLE_COMPANION) return false
+        val root = rootInActiveWindow ?: return false
+        if (root.packageName?.toString() != PKG_SWIGGY_PARTNER) return false
+        val texts = ArrayList<String>()
+        collectTexts(root, texts)
+        return detectStage(texts) != null
+    }
+
+    private fun clearActiveOrderState() {
+        mainHandler.removeCallbacks(watchdogRunnable)
+        lastSentStage = null
+        if (lastSentSignature.isNotEmpty() && lastSentSignature != "IDLE") {
+            lastSentSignature = "IDLE"
+            SwiggyActionBridge.activeStageKeywords = emptyList()
+            CompanionBtService.sendPacket(
+                this,
+                RideLinkPacket.SwiggyOrder(
+                    active = false,
+                    restaurant = "",
+                    payout = "",
+                    distance = "",
+                    rawSummary = "",
+                    stage = RideLinkConstants.SWIGGY_STAGE_ACCEPT,
+                    ctaLabel = "ACCEPT"
+                )
+            )
+        }
+    }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -144,6 +205,7 @@ class SwiggyAccessibilityService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
+        mainHandler.removeCallbacks(watchdogRunnable)
         if (instance === this) instance = null
         return super.onUnbind(intent)
     }
@@ -160,22 +222,7 @@ class SwiggyAccessibilityService : AccessibilityService() {
 
         val spec = detectStage(texts)
         if (spec == null) {
-            if (lastSentSignature.isNotEmpty() && lastSentSignature != "IDLE") {
-                lastSentSignature = "IDLE"
-                SwiggyActionBridge.activeStageKeywords = emptyList()
-                CompanionBtService.sendPacket(
-                    this,
-                    RideLinkPacket.SwiggyOrder(
-                        active = false,
-                        restaurant = "",
-                        payout = "",
-                        distance = "",
-                        rawSummary = "",
-                        stage = RideLinkConstants.SWIGGY_STAGE_ACCEPT,
-                        ctaLabel = "ACCEPT"
-                    )
-                )
-            }
+            clearActiveOrderState()
             return
         }
 
@@ -200,6 +247,9 @@ class SwiggyAccessibilityService : AccessibilityService() {
         if (sig == lastSentSignature && now - lastSentTimeMs < 3500L) return
         lastSentSignature = sig
         lastSentTimeMs = now
+        lastSentStage = spec.stage
+        mainHandler.removeCallbacks(watchdogRunnable)
+        mainHandler.postDelayed(watchdogRunnable, 3000L)
 
         CompanionBtService.sendPacket(
             this,

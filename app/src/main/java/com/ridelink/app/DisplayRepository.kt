@@ -46,13 +46,22 @@ object DisplayRepository {
     private val _swiggyOrder = MutableStateFlow<RideLinkPacket.SwiggyOrder?>(null)
     val swiggyOrder: StateFlow<RideLinkPacket.SwiggyOrder?> = _swiggyOrder.asStateFlow()
 
+    @Volatile
+    private var ignoredSwiggyKey: String? = null
+
     fun setBtStatus(connected: Boolean, label: String) {
         _btStatus.value = BtStatus(connected, label)
     }
 
     fun dismissSwiggyLocally() {
+        _swiggyOrder.value?.let { current ->
+            ignoredSwiggyKey = swiggyKey(current)
+        }
         _swiggyOrder.value = null
     }
+
+    private fun swiggyKey(order: RideLinkPacket.SwiggyOrder): String =
+        "${order.stage}|${order.restaurant}|${order.payout}|${order.distance}"
 
     fun onPacket(packet: RideLinkPacket) {
         when (packet) {
@@ -74,7 +83,16 @@ object DisplayRepository {
             is RideLinkPacket.AutoAnswerSync -> _autoAnswer.value = packet.enabled
             is RideLinkPacket.CallAudioState -> _callAudioState.value = packet
             is RideLinkPacket.SwiggyOrder -> {
-                _swiggyOrder.value = if (!packet.active) null else packet
+                if (!packet.active) {
+                    ignoredSwiggyKey = null
+                    _swiggyOrder.value = null
+                } else {
+                    val key = swiggyKey(packet)
+                    if (key != ignoredSwiggyKey) {
+                        ignoredSwiggyKey = null
+                        _swiggyOrder.value = packet
+                    }
+                }
             }
             is RideLinkPacket.RemoteAction -> Unit
         }
