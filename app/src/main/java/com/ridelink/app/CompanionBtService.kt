@@ -50,6 +50,9 @@ class CompanionBtService : Service(), LocationListener {
         private var activeSession: BluetoothLineSession? = null
 
         @Volatile
+        var currentCallState: String = RideLinkConstants.CALL_IDLE
+
+        @Volatile
         var lastGpsLat: Double? = null
 
         @Volatile
@@ -450,9 +453,12 @@ class CompanionBtService : Service(), LocationListener {
             TelephonyManager.CALL_STATE_OFFHOOK -> RideLinkConstants.CALL_OFFHOOK
             else -> RideLinkConstants.CALL_IDLE
         }
+        currentCallState = mapped
         if (mapped == RideLinkConstants.CALL_RINGING) {
             CallController.scheduleAutoAnswer(this)
-        } else if (mapped == RideLinkConstants.CALL_IDLE) {
+        } else if (mapped == RideLinkConstants.CALL_OFFHOOK) {
+            CallController.cancelAutoAnswer()
+        } else {
             CallController.clearPendingIntents()
         }
         sendExecutor.execute {

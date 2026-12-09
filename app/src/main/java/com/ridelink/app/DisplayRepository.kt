@@ -54,6 +54,19 @@ object DisplayRepository {
             is RideLinkPacket.GpsSync -> _gpsSync.value = packet
             is RideLinkPacket.CallEvent -> {
                 val prev = _callEvent.value
+                // Never let an in-call notification update downgrade an active call back to ringing
+                if (prev.state == RideLinkConstants.CALL_OFFHOOK && packet.state == RideLinkConstants.CALL_RINGING) {
+                    val upgradeName = (prev.callerName == "Incoming Call" || prev.callerName == "Active Call") &&
+                        packet.callerName.isNotBlank() &&
+                        packet.callerName != "Incoming Call"
+                    if (upgradeName) {
+                        _callEvent.value = prev.copy(
+                            callerName = packet.callerName,
+                            callerNumber = packet.callerNumber.ifBlank { prev.callerNumber }
+                        )
+                    }
+                    return
+                }
                 val keepName = (packet.callerName == "Incoming Call" || packet.callerName == "Active Call") &&
                     packet.callerNumber.isBlank() &&
                     prev.state != RideLinkConstants.CALL_IDLE &&

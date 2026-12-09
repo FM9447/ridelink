@@ -11,67 +11,34 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Top Adaptive HUD: 1-line Bluetooth pill when idle, expands into Turn Card when navigating -->
+    <!-- Top Stack: Compact Direction Card (Green/Red Dot + Distance + Arrow) & Controls directly below -->
     <LinearLayout
-        android:id="@+id/hudCard"
+        android:id="@+id/topStack"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:layout_marginHorizontal="@dimen/space_lg"
-        android:layout_marginTop="28dp"
-        android:background="@drawable/bg_box_glass"
-        android:elevation="8dp"
-        android:orientation="vertical"
-        android:paddingHorizontal="@dimen/space_lg"
-        android:paddingVertical="@dimen/space_md">
+        android:orientation="vertical">
 
-        <!-- Status Line (Always visible, calm single row) -->
+        <!-- Compact Direction Card -->
         <LinearLayout
+            android:id="@+id/hudCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/space_lg"
+            android:layout_marginTop="@dimen/space_md"
+            android:background="@drawable/bg_box_glass"
+            android:elevation="8dp"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="10dp">
 
             <View
                 android:id="@+id/viewBtDot"
-                android:layout_width="7dp"
-                android:layout_height="7dp"
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:layout_marginEnd="@dimen/space_md"
                 android:background="@drawable/bg_dot_offline" />
-
-            <TextView
-                android:id="@+id/txtBtStatus"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/space_sm"
-                android:layout_marginEnd="@dimen/space_sm"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Waiting for phone"
-                android:textColor="@color/rl_text_secondary"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/txtIdleBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_pill_chip"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="4dp"
-                android:text="Ready"
-                android:textColor="@color/rl_text_secondary"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <!-- Active Navigation Section (Hidden while idle so map stays unobstructed) -->
-        <LinearLayout
-            android:id="@+id/navContentGroup"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_md"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:visibility="gone">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -94,7 +61,7 @@
                         android:maxLines="1"
                         android:text="--"
                         android:textColor="@color/rl_text_primary"
-                        android:textSize="22sp" />
+                        android:textSize="18sp" />
 
                     <TextView
                         android:id="@+id/txtEta"
@@ -103,8 +70,8 @@
                         android:layout_marginStart="@dimen/space_sm"
                         android:background="@drawable/bg_pill_chip"
                         android:maxLines="1"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="2dp"
                         android:text=""
                         android:textColor="@color/rl_text_secondary"
                         android:textSize="11sp"
@@ -115,26 +82,131 @@
                     android:id="@+id/txtStreet"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_xs"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Navigating"
+                    android:text="Ready"
                     android:textColor="@color/rl_text_secondary"
-                    android:textSize="13sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <ImageView
                 android:id="@+id/imgManeuverIcon"
-                android:layout_width="@dimen/touch_min"
-                android:layout_height="@dimen/touch_min"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:background="@drawable/bg_icon_box"
                 android:contentDescription="Turn direction"
-                android:padding="@dimen/space_md"
+                android:padding="10dp"
                 android:src="@drawable/ic_arrow_up" />
+        </LinearLayout>
+
+        <!-- Detached Controls directly below the direction bar -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="@dimen/space_sm"
+            android:layout_marginEnd="@dimen/space_lg"
+            android:gravity="top|end"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/panelActiveCall"
+                android:layout_width="60dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/space_sm"
+                android:background="@drawable/bg_box_active"
+                android:elevation="10dp"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="6dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/txtCallTimer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingVertical="@dimen/space_xs"
+                    android:text="00:00"
+                    android:textColor="@color/rl_text_primary"
+                    android:textSize="11sp" />
+
+                <ImageButton
+                    android:id="@+id/btnCallMute"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:background="@drawable/btn_box_outline"
+                    android:contentDescription="Mute microphone"
+                    android:padding="11dp"
+                    android:src="@drawable/ic_mic_off" />
+
+                <ImageButton
+                    android:id="@+id/btnCallSpeaker"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/btn_box_outline"
+                    android:contentDescription="Toggle speaker"
+                    android:padding="11dp"
+                    android:src="@drawable/ic_volume" />
+
+                <ImageButton
+                    android:id="@+id/btnCallEnd"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_danger_soft"
+                    android:contentDescription="End call"
+                    android:padding="11dp"
+                    android:src="@drawable/ic_phone_off"
+                    android:tint="@color/rl_danger" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <ImageButton
+                    android:id="@+id/btnZoomIn"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_squircle_btn"
+                    android:contentDescription="Zoom in"
+                    android:elevation="6dp"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_plus" />
+
+                <ImageButton
+                    android:id="@+id/btnZoomOut"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_squircle_btn"
+                    android:contentDescription="Zoom out"
+                    android:elevation="6dp"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_minus" />
+
+                <ImageButton
+                    android:id="@+id/btnCenter"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_squircle_btn"
+                    android:contentDescription="Recenter GPS"
+                    android:elevation="6dp"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_navigation" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Unified Bottom Stack: Popups sit above Thumb-Reach Controls -> Dock (zero overlap) -->
+    <!-- Bottom Floating Stack: Popups above Slim 4-Icon Dock -->
     <LinearLayout
         android:id="@+id/bottomStack"
         android:layout_width="match_parent"
@@ -214,110 +286,6 @@
                     android:textAllCaps="false"
                     android:textColor="@color/rl_cta_text"
                     android:textSize="14sp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Thumb-Reach Bottom-Right Squircles (+, -, GPS) & Active Call Bar -->
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:layout_marginBottom="@dimen/space_md"
-            android:gravity="bottom|end"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:id="@+id/panelActiveCall"
-                android:layout_width="64dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/space_sm"
-                android:background="@drawable/bg_box_active"
-                android:elevation="10dp"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
-                android:padding="@dimen/space_sm"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/txtCallTimer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:paddingVertical="@dimen/space_xs"
-                    android:text="00:00"
-                    android:textColor="@color/rl_text_primary"
-                    android:textSize="12sp" />
-
-                <ImageButton
-                    android:id="@+id/btnCallMute"
-                    android:layout_width="@dimen/touch_min"
-                    android:layout_height="@dimen/touch_min"
-                    android:layout_marginTop="@dimen/space_xs"
-                    android:background="@drawable/btn_box_outline"
-                    android:contentDescription="Mute microphone"
-                    android:padding="12dp"
-                    android:src="@drawable/ic_mic_off" />
-
-                <ImageButton
-                    android:id="@+id/btnCallSpeaker"
-                    android:layout_width="@dimen/touch_min"
-                    android:layout_height="@dimen/touch_min"
-                    android:layout_marginTop="@dimen/space_sm"
-                    android:background="@drawable/btn_box_outline"
-                    android:contentDescription="Toggle speaker"
-                    android:padding="12dp"
-                    android:src="@drawable/ic_volume" />
-
-                <ImageButton
-                    android:id="@+id/btnCallEnd"
-                    android:layout_width="@dimen/touch_min"
-                    android:layout_height="@dimen/touch_min"
-                    android:layout_marginTop="@dimen/space_sm"
-                    android:background="@drawable/bg_danger_soft"
-                    android:contentDescription="End call"
-                    android:padding="12dp"
-                    android:src="@drawable/ic_phone_off"
-                    android:tint="@color/rl_danger" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <ImageButton
-                    android:id="@+id/btnZoomIn"
-                    android:layout_width="@dimen/touch_min"
-                    android:layout_height="@dimen/touch_min"
-                    android:background="@drawable/bg_squircle_btn"
-                    android:contentDescription="Zoom in"
-                    android:elevation="6dp"
-                    android:padding="14dp"
-                    android:src="@drawable/ic_plus" />
-
-                <ImageButton
-                    android:id="@+id/btnZoomOut"
-                    android:layout_width="@dimen/touch_min"
-                    android:layout_height="@dimen/touch_min"
-                    android:layout_marginTop="@dimen/space_sm"
-                    android:background="@drawable/bg_squircle_btn"
-                    android:contentDescription="Zoom out"
-                    android:elevation="6dp"
-                    android:padding="14dp"
-                    android:src="@drawable/ic_minus" />
-
-                <ImageButton
-                    android:id="@+id/btnCenter"
-                    android:layout_width="@dimen/touch_min"
-                    android:layout_height="@dimen/touch_min"
-                    android:layout_marginTop="@dimen/space_sm"
-                    android:background="@drawable/bg_squircle_btn"
-                    android:contentDescription="Recenter GPS"
-                    android:elevation="6dp"
-                    android:padding="14dp"
-                    android:src="@drawable/ic_navigation" />
             </LinearLayout>
         </LinearLayout>
 
