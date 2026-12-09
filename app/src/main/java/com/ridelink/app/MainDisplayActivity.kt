@@ -71,11 +71,8 @@ class MainDisplayActivity : AppCompatActivity() {
     private lateinit var txtDistance: TextView
     private lateinit var txtStreet: TextView
     private lateinit var txtEta: TextView
-    private lateinit var txtTripDest: TextView
     private lateinit var txtBtStatus: TextView
-    private lateinit var txtAutoAns: TextView
-    private lateinit var txtGpsSource: TextView
-    private lateinit var txtSpeed: TextView
+    private lateinit var txtAutoAns: Button
 
     private lateinit var cardSwiggy: SwipeDismissLayout
     private lateinit var txtSwiggyHeader: TextView
@@ -330,11 +327,8 @@ class MainDisplayActivity : AppCompatActivity() {
         txtDistance = findViewById(R.id.txtDistance)
         txtStreet = findViewById(R.id.txtStreet)
         txtEta = findViewById(R.id.txtEta)
-        txtTripDest = findViewById(R.id.txtTripDest)
         txtBtStatus = findViewById(R.id.txtBtStatus)
         txtAutoAns = findViewById(R.id.txtAutoAns)
-        txtGpsSource = findViewById(R.id.txtGpsSource)
-        txtSpeed = findViewById(R.id.txtSpeed)
 
         txtAutoAns.setOnClickListener {
             val next = !DisplayRepository.autoAnswer.value
@@ -664,11 +658,14 @@ class MainDisplayActivity : AppCompatActivity() {
 
         uiScope.launch {
             DisplayRepository.autoAnswer.collectLatest { enabled ->
-                txtAutoAns.text = if (enabled) "AUTO · ON" else "AUTO · OFF"
-                txtAutoAns.setTextColor(
-                    if (enabled) Color.WHITE
-                    else Color.parseColor("#888888")
-                )
+                txtAutoAns.text = if (enabled) "AUTO ANS · ON" else "AUTO ANS · OFF"
+                if (enabled) {
+                    txtAutoAns.setBackgroundResource(R.drawable.btn_box_solid)
+                    txtAutoAns.setTextColor(Color.BLACK)
+                } else {
+                    txtAutoAns.setBackgroundResource(R.drawable.btn_box_outline)
+                    txtAutoAns.setTextColor(Color.parseColor("#D4D4D8"))
+                }
             }
         }
 
@@ -676,7 +673,7 @@ class MainDisplayActivity : AppCompatActivity() {
             DisplayRepository.navUpdate.collectLatest { nav ->
                 txtDistance.text = nav.distance.ifBlank { "--" }
                 txtStreet.text = nav.street.removeSuffix(" (Offline road)").ifBlank { "Navigating..." }
-                txtEta.text = if (nav.eta.isBlank()) "IDLE" else nav.eta
+                updateEtaBadge(nav.eta)
                 txtManeuverIcon.text = maneuverGlyph(nav.maneuver)
             }
         }
@@ -684,7 +681,6 @@ class MainDisplayActivity : AppCompatActivity() {
         uiScope.launch {
             DisplayRepository.routePolyline.collectLatest { route ->
                 if (route != null && route.points.isNotEmpty()) {
-                    txtTripDest.text = "●  ${route.destLabel.removeSuffix(" (Offline)")}  ■"
                     drawRoute(route)
                 }
             }
@@ -697,8 +693,7 @@ class MainDisplayActivity : AppCompatActivity() {
                         lat = sync.lat,
                         lon = sync.lon,
                         gpsBearing = sync.bearing,
-                        speedMps = sync.speedMps,
-                        sourceLabel = "GPS · LINK"
+                        speedMps = sync.speedMps
                     )
                 }
             }
@@ -1113,21 +1108,27 @@ class MainDisplayActivity : AppCompatActivity() {
         return travel ?: compassAzimuthDeg ?: navBearingDeg
     }
 
+    private fun updateEtaBadge(text: String) {
+        val clean = text.trim()
+        if (clean.isEmpty() || clean.equals("IDLE", ignoreCase = true) || clean == "--") {
+            txtEta.visibility = View.GONE
+        } else {
+            txtEta.text = clean
+            txtEta.visibility = View.VISIBLE
+        }
+    }
+
     private fun updateRiderPosition(
         lat: Double,
         lon: Double,
         gpsBearing: Float,
-        speedMps: Float,
-        sourceLabel: String
+        speedMps: Float
     ) {
         val rawPt = LatLng(lat, lon)
         val prevRaw = lastRawGpsPt
         lastRawGpsPt = rawPt
         lastSpeedMps = speedMps
         RideLinkPrefs.saveLastGps(this, lat, lon)
-
-        val kmh = (speedMps * 3.6f).toInt().coerceAtLeast(0)
-        txtSpeed.text = kmh.toString()
 
         val snap = if (navModeActive) snapToRoute(rawPt) else null
         val displayPt = if (snap != null && snap.distMeters <= SNAP_TO_ROUTE_MAX_M) {
@@ -1155,7 +1156,6 @@ class MainDisplayActivity : AppCompatActivity() {
         }
 
         lastRiderPt = displayPt
-        txtGpsSource.text = sourceLabel
 
         if (navModeActive && activeRoutePoints.size >= 2) {
             updateLiveTurnAndRemaining(displayPt, snap)
@@ -1224,14 +1224,14 @@ class MainDisplayActivity : AppCompatActivity() {
             nextTurnDistMeters = remMeters
             txtManeuverIcon.text = "★"
             txtDistance.text = "Arrived"
-            txtEta.text = "0 min · 0 m"
+            updateEtaBadge("0 min · 0 m")
             return
         }
         if (idx >= 1) {
             val speedForEtaKmh = if (lastSpeedMps >= 3.0f) (lastSpeedMps * 3.6).coerceIn(15.0, 65.0) else 34.0
             val estMin = ((remMeters / 1000.0) / speedForEtaKmh * 60.0).toInt().coerceAtLeast(1)
             val distStr = if (remMeters >= 1000.0) "${"%.1f".format(remMeters / 1000.0)} km" else "${remMeters.toInt()} m"
-            txtEta.text = "$estMin min · $distStr"
+            updateEtaBadge("$estMin min · $distStr")
         }
 
         var ahead = if (idx < activeRoutePoints.lastIndex) {
