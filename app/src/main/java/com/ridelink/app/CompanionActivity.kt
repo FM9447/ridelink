@@ -15,13 +15,11 @@ import android.os.CancellationSignal
 import android.provider.Settings
 import android.view.View
 import android.widget.Button
-import android.widget.EditText
-import android.widget.LinearLayout
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.SwitchCompat
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -43,18 +41,14 @@ import kotlin.coroutines.resume
 
 class CompanionActivity : AppCompatActivity() {
 
+    private lateinit var imgHeroRing: ImageView
+    private lateinit var viewStatusDot: View
     private lateinit var txtStatusPill: TextView
     private lateinit var txtBtStatus: TextView
     private lateinit var txtTargetDevice: TextView
     private lateinit var txtLog: TextView
-
-    private lateinit var cardPermissions: LinearLayout
-    private lateinit var btnRuntimePerms: Button
-    private lateinit var btnNotifAccess: Button
-    private lateinit var btnAccessibility: Button
-    private lateinit var switchAutoAnswer: SwitchCompat
-    private lateinit var edtKeywords: EditText
-    private lateinit var btnSaveKeywords: Button
+    private lateinit var viewSetupDot: View
+    private lateinit var btnFixSetup: Button
 
     private val uiScope = CoroutineScope(Dispatchers.Main + Job())
 
@@ -67,50 +61,32 @@ class CompanionActivity : AppCompatActivity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
 
+        imgHeroRing = findViewById(R.id.imgHeroRing)
+        viewStatusDot = findViewById(R.id.viewStatusDot)
         txtStatusPill = findViewById(R.id.txtStatusPill)
         txtBtStatus = findViewById(R.id.txtBtStatus)
         txtTargetDevice = findViewById(R.id.txtTargetDevice)
         txtLog = findViewById(R.id.txtLog)
-        switchAutoAnswer = findViewById(R.id.switchAutoAnswer)
-        edtKeywords = findViewById(R.id.edtKeywords)
-        btnSaveKeywords = findViewById(R.id.btnSaveKeywords)
+        viewSetupDot = findViewById(R.id.viewSetupDot)
+        btnFixSetup = findViewById(R.id.btnFixSetup)
 
-        cardPermissions = findViewById(R.id.cardPermissions)
-        btnRuntimePerms = findViewById(R.id.btnRuntimePerms)
-        btnNotifAccess = findViewById(R.id.btnNotifAccess)
-        btnAccessibility = findViewById(R.id.btnAccessibility)
-
-        switchAutoAnswer.isChecked = RideLinkPrefs.isAutoAnswerEnabled(this)
-        switchAutoAnswer.setOnCheckedChangeListener { _, isChecked ->
-            RideLinkPrefs.setAutoAnswerEnabled(this, isChecked)
-            CompanionBtService.sendPacket(this, RideLinkPacket.AutoAnswerSync(isChecked))
-            RideLinkPrefs.log("Auto-answer all calls: ${if (isChecked) "ON" else "OFF"}")
-        }
-        edtKeywords.setText(RideLinkPrefs.getAcceptKeywords(this).joinToString(", "))
-        btnSaveKeywords.setOnClickListener {
-            val kw = edtKeywords.text.toString().trim()
-            RideLinkPrefs.setAcceptKeywords(this, kw)
-            Toast.makeText(this, "Swiggy keywords saved", Toast.LENGTH_SHORT).show()
-            RideLinkPrefs.log("Swiggy accept keywords updated: $kw")
-        }
         refreshTargetLabel()
 
-        findViewById<Button>(R.id.btnSwitchRole).setOnClickListener {
+        findViewById<View>(R.id.btnSwitchRole).setOnClickListener {
             RoleSelectorActivity.openForRoleSwitch(this)
+        }
+        findViewById<View>(R.id.btnOfflineMaps).setOnClickListener {
+            startActivity(Intent(this, OfflineMapsActivity::class.java))
+        }
+        findViewById<View>(R.id.btnSettings).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        btnFixSetup.setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
         }
         findViewById<Button>(R.id.btnPickDevice).setOnClickListener { showDevicePicker() }
         findViewById<Button>(R.id.btnConnect).setOnClickListener {
             CompanionBtService.connectNow(this)
-        }
-        findViewById<Button>(R.id.btnOfflineMaps).setOnClickListener {
-            startActivity(Intent(this, OfflineMapsActivity::class.java))
-        }
-        btnRuntimePerms.setOnClickListener { requestRuntimePermissions() }
-        btnNotifAccess.setOnClickListener {
-            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-        }
-        btnAccessibility.setOnClickListener {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
         observeState()
@@ -122,7 +98,8 @@ class CompanionActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        refreshPermissionVisibility()
+        refreshSetupBadge()
+        refreshTargetLabel()
     }
 
     override fun onRequestPermissionsResult(
@@ -131,29 +108,26 @@ class CompanionActivity : AppCompatActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        refreshPermissionVisibility()
+        refreshSetupBadge()
         if (RideLinkPrefs.getTargetMac(this) != null) {
             CompanionBtService.ensureStarted(this)
         }
     }
 
-    private fun refreshPermissionVisibility() {
+    private fun refreshSetupBadge() {
         val btOk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
         } else true
         val callOk = ContextCompat.checkSelfPermission(this, Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED
         val locOk = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val runtimeAllOk = btOk && callOk && locOk
-
-        val notifEnabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")
+        val notifOk = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")
             ?.contains(packageName) == true
-        val accEnabled = Settings.Secure.getString(contentResolver, "enabled_accessibility_services")
+        val accOk = Settings.Secure.getString(contentResolver, "enabled_accessibility_services")
             ?.contains(packageName) == true
 
-        btnRuntimePerms.visibility = if (runtimeAllOk) View.GONE else View.VISIBLE
-        btnNotifAccess.visibility = if (notifEnabled) View.GONE else View.VISIBLE
-        btnAccessibility.visibility = if (accEnabled) View.GONE else View.VISIBLE
-        cardPermissions.visibility = if (runtimeAllOk && notifEnabled && accEnabled) View.GONE else View.VISIBLE
+        val needsSetup = !(btOk && callOk && locOk && notifOk && accOk)
+        viewSetupDot.visibility = if (needsSetup) View.VISIBLE else View.GONE
+        btnFixSetup.visibility = if (needsSetup) View.VISIBLE else View.GONE
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -331,7 +305,7 @@ class CompanionActivity : AppCompatActivity() {
     private fun refreshTargetLabel() {
         val mac = RideLinkPrefs.getTargetMac(this)
         val name = RideLinkPrefs.getTargetName(this)
-        txtTargetDevice.text = if (mac != null) "$name · $mac" else "Not selected"
+        txtTargetDevice.text = if (mac != null) name else "No display selected"
     }
 
     private fun observeState() {
@@ -339,24 +313,23 @@ class CompanionActivity : AppCompatActivity() {
             RideLinkPrefs.btStatus.collectLatest { status ->
                 txtBtStatus.text = status
                 val connected = status.startsWith("Connected", ignoreCase = true)
-                txtStatusPill.text = if (connected) "Linked" else "Offline"
-                txtStatusPill.setBackgroundResource(
-                    if (connected) R.drawable.btn_box_accent else R.drawable.btn_box_outline
+                viewStatusDot.setBackgroundResource(
+                    if (connected) R.drawable.bg_dot_online else R.drawable.bg_dot_offline
                 )
+                txtStatusPill.text = if (connected) "Linked" else "Offline"
                 txtStatusPill.setTextColor(
-                    if (connected) Color.WHITE else Color.parseColor("#8E95A5")
+                    Color.parseColor(if (connected) "#22C55E" else "#8E95A5")
+                )
+                imgHeroRing.setBackgroundResource(
+                    if (connected) R.drawable.bg_hero_online else R.drawable.bg_hero_offline
+                )
+                imgHeroRing.setColorFilter(
+                    Color.parseColor(if (connected) "#5C6BF2" else "#8E95A5")
                 )
             }
         }
         uiScope.launch {
             RideLinkPrefs.lastLog.collectLatest { txtLog.text = it }
-        }
-        uiScope.launch {
-            RideLinkPrefs.autoAnswerFlow.collectLatest { enabled ->
-                if (switchAutoAnswer.isChecked != enabled) {
-                    switchAutoAnswer.isChecked = enabled
-                }
-            }
         }
     }
 
